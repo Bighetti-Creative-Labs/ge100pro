@@ -713,6 +713,13 @@ function showBpm() {
 }
 new MutationObserver(() => $('bpm2').textContent = $('bpm').textContent).observe($('bpm'), { childList:true })   // LIVE's signal panel mirrors the bar
 $('tap').onclick = tap
+
+// Keep the phone's screen on while this page is showing, so foot tap keeps working (needs https or localhost).
+// The browser drops the lock whenever the page is hidden, so take it again each time it comes back.
+let wake
+const keepAwake = async () => { try { wake = await navigator.wakeLock?.request('screen') } catch {} }
+keepAwake()
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake() })
 addEventListener('keydown', e => { if (e.code === 'Space' && !e.target.matches('select,input,button,summary,[role=slider]')) { e.preventDefault(); tap() } })
 
 // ---- signal view (LIVE) ----

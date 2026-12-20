@@ -5,7 +5,7 @@ const { open } = require('./tools/ge.js')
 
 const PORT = 4100
 // Only what the UI needs. Firmware/file/backup/reset commands are deliberately not reachable from here.
-const ALLOWED = new Set([17 /*get globals*/, 19 /*switch preset*/, 35 /*get slot*/, 37 /*set slot*/, 41 /*preset names*/, 47 /*save preset*/, 101 /*list IR/sample files (read-only)*/, 65 /*show screen page*/])
+const ALLOWED = new Set([17 /*get globals*/, 19 /*switch preset*/, 35 /*get slot*/, 37 /*set slot*/, 41 /*preset names*/, 47 /*save preset*/, 101 /*list IR/sample files (read-only)*/, 65 /*show screen page*/, 49 /*get current preset incl. pedal setup*/, 77 /*volume pedal: on, min, max*/, 83 /*expression pedal: module, param, on*/])
 
 let ge = null
 const clients = new Set()
