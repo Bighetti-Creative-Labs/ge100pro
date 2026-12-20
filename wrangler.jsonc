@@ -1,0 +1,7 @@
+{
+  // Static single-file UI (dist/index.html, built by tools/build_static.py). Deploy: cf deploy
+  "name": "ge100pro",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" },
+  "routes": [{ "pattern": "ge.bighetti.org", "custom_domain": true }]
+}

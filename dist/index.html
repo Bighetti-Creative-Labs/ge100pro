@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GE100 PRO">
+<meta name="theme-color" content="#120e0a">
+<link rel="icon" href="data:,">
+<title>GE100 PRO</title>
+<style>
+  :root {
+    --gold:#d8a750; --gold-hi:#f4d78f; --gold-lo:#7d5a22; --amber:#ffb42e; --lcd:#130b02; --led:#58e07a; --red:#ff4a3a;
+    --metal:#232326; --ink:#ebe4d2;
+    --brush:repeating-linear-gradient(0deg,#ffffff0d 0 1px,#0000 1px 3px), linear-gradient(#ffffff1c,#0000 35%,#00000038);
+    --label:"Avenir Next Condensed","DIN Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif;
+    --digits:"DIN Alternate","Avenir Next Condensed","Roboto Condensed",ui-monospace,Menlo,monospace;
+    --bar:78px;
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html { background:#0b0907; -webkit-text-size-adjust:100%; scroll-padding-bottom:calc(var(--bar) + env(safe-area-inset-bottom) + 8px); }
+  body { margin:0; color:var(--ink); font:14px/1.3 var(--label); overflow-x:hidden;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(var(--bar) + env(safe-area-inset-bottom)) env(safe-area-inset-left); }
+  button, select, .knob, summary { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; font:inherit; color:inherit; }
+  button { cursor:pointer; border:0; background:none; padding:0; touch-action:manipulation; }
+  :focus-visible { outline:2px solid #fff; outline-offset:2px; }
+  [hidden] { display:none !important; }
+
+  /* wood end-cheeks hold the whole rack */
+  #app { max-width:900px; margin:0 auto; padding:0 8px; min-height:calc(100dvh - var(--bar) - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+    background:repeating-linear-gradient(91deg,#0000 0 2px,#00000030 2px 3px,#0000 3px 7px), linear-gradient(90deg,#6d4222,#3d2211 8px,#3d2211 calc(100% - 8px),#6d4222); }
+  .bay { background:#0e0e0f; min-height:inherit; padding-bottom:6px; display:flex; flex-direction:column; }
+
+  .lcd { background:linear-gradient(#0a0601,var(--lcd)); color:var(--amber); font-family:var(--digits); font-variant-numeric:tabular-nums;
+    border-radius:3px; box-shadow:inset 0 2px 5px #000, inset 0 0 0 1px #000, 0 1px 0 #ffffff22; text-shadow:0 0 6px #ff9a0066; }
+  .screw { width:9px; height:9px; border-radius:50%; flex:none; display:block;
+    background:linear-gradient(35deg,#0000 44%,#0009 44% 56%,#0000 56%), radial-gradient(circle at 35% 30%,#d9d9d9,#6b6b6b 60%,#2a2a2a); box-shadow:0 1px 1px #000; }
+  .ear { align-self:stretch; display:grid; place-items:center; background:linear-gradient(90deg,#0005,#fff1,#0005); }
+
+  /* ---- top unit ---- */
+  header { background:var(--brush),var(--metal); display:grid; grid-template-columns:14px 1fr 14px; box-shadow:inset 0 1px #ffffff33, inset 0 -1px #000; }
+  .top { padding:8px 8px 9px; min-width:0; display:grid; grid-template-columns:1fr auto; gap:7px 10px; align-items:center; }
+  h1 { margin:0; font:400 19px/1 Didot,"Bodoni 72","Bodoni MT",Georgia,serif; letter-spacing:.2em; white-space:nowrap;
+    color:var(--gold); text-shadow:0 1px 0 #000, 0 -1px 0 #ffffff18; padding-bottom:5px; border-bottom:1px solid var(--gold-lo); box-shadow:0 1px 0 #ffffff14; }
+  .seg { display:flex; border-radius:4px; background:#0b0b0c; padding:2px; box-shadow:inset 0 1px 3px #000, 0 1px 0 #ffffff22; }
+  .seg button { min-width:58px; height:34px; border-radius:3px; letter-spacing:.14em; font-weight:600; font-size:13px; color:#9a917c; }
+  .seg button[aria-pressed=true] { color:#1a1205; background:linear-gradient(var(--gold-hi),var(--gold) 55%,#b98632); box-shadow:inset 0 1px #fff8, 0 1px 2px #000; }
+  .now { grid-column:1/-1; position:relative; display:grid; grid-template-columns:auto 1fr auto; gap:0 10px; align-items:center; padding:5px 10px 6px; min-width:0; }
+  .now:focus-within { outline:2px solid #fff; outline-offset:2px; }
+  #preset { position:absolute; inset:0; width:100%; height:100%; opacity:0; font-size:16px; }
+  #pnum { font-size:24px; line-height:1; grid-row:1/3; }
+  #pname { font-size:16px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .stat { grid-column:2; display:flex; gap:6px; align-items:baseline; font:12px/1.25 var(--label); color:#c98a2a; text-shadow:none; min-width:0; }
+  .now svg { grid-row:1/3; grid-column:3; opacity:.7; }
+  .dot { width:8px; height:8px; border-radius:50%; flex:none; background:var(--red); box-shadow:0 0 6px var(--red); display:inline-block; }
+  .dot.on { background:var(--led); box-shadow:0 0 6px var(--led); }
+
+  /* ---- EDIT: pedalboard tiles + editor ---- */
+  body[data-screen=live] #edit, body[data-screen=edit] #live, body[data-screen=live] #save { display:none; }
+  .wait { padding:22px 14px; color:#9a917c; }
+  .plate { --plate:#2b2c30; --ink:#ebe4d2; --rule:var(--gold); color:var(--ink); background:var(--brush),var(--plate); border-radius:7px;
+    box-shadow:0 0 0 1px #000, inset 0 1px #ffffff38, inset 0 -1px #000a, 0 2px 4px #0009; }
+  .plate[data-t="0"] { --plate:#1b2c49; }                                  /* FX  navy */
+  .plate[data-t="1"] { --plate:#5c1b20; }                                  /* DS  oxblood */
+  .plate[data-t="2"] { --plate:#151517; }                                  /* AMP black */
+  .plate[data-t="3"] { --plate:#3f2c1b; }                                  /* CAB walnut */
+  .plate[data-t="4"] { --plate:#3c4147; }                                  /* NS  gunmetal */
+  .plate[data-t="5"] { --plate:#cfc4a8; --ink:#22190c; --rule:#7d5a22; }   /* EQ  cream */
+  .plate[data-t="6"] { --plate:#1d3b33; }                                  /* MOD bottle green */
+  .plate[data-t="7"] { --plate:#38254a; }                                  /* DLY aubergine */
+  .plate[data-t="8"] { --plate:#1c3c48; }                                  /* REV petrol */
+  #rack { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:10px 6px 4px; }
+  .tile { position:relative; min-width:0; }
+  .tile.off { filter:grayscale(.9) brightness(.62); }
+  .tile .open { display:grid; width:100%; text-align:left; padding:9px 10px 10px; border-radius:7px; grid-template-columns:auto minmax(0,1fr); gap:6px 7px; align-items:baseline; }
+  .pic { display:block; height:62px; }
+  .tile .pic { grid-column:1/-1; margin:0 34px 0 14px; }
+  .pic svg { display:block; width:100%; height:100%; overflow:visible; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .pic .b { fill:#00000055; } .pic .g { stroke:var(--rule); } .pic .f { fill:var(--rule); stroke:none; } .pic .t { stroke-width:1.2; opacity:.75; }
+  .pos { position:absolute; left:9px; top:7px; font:600 11px/1 var(--digits); font-style:normal; letter-spacing:.06em; color:var(--rule); opacity:.8; }
+  .type { font-size:16px; font-weight:600; letter-spacing:.06em; color:var(--rule); text-shadow:0 1px 0 #0009; }
+  .plate[data-t="5"] .type { text-shadow:0 1px 0 #fff6; }
+  .name { font-size:14px; font-weight:600; letter-spacing:.03em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .sum { grid-column:1/-1; font-size:12.5px; line-height:20px; height:20px; padding:0 6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pwr { position:absolute; top:0; right:0; width:50px; height:50px; display:grid; place-items:center; border-radius:7px; }
+  .pwr i { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; color:#6a6458;
+    background:radial-gradient(circle at 50% 30%,#4a4a4e,#161617 70%); box-shadow:0 0 0 2px #0b0b0c, 0 0 0 3px var(--gold-lo), 0 2px 3px #000; }
+  .pwr[aria-pressed=true] i { color:var(--amber); box-shadow:0 0 0 2px #0b0b0c, 0 0 0 3px var(--gold), 0 0 10px #ffb42e88; }
+  .pwr[aria-pressed=true] svg { filter:drop-shadow(0 0 3px var(--amber)); }
+  #ed { margin:10px 6px 4px; }
+  .edHead { display:grid; grid-template-columns:auto 58px minmax(0,1fr) 50px; gap:8px; align-items:center; padding:6px 2px 6px 8px; }
+  .edHead .pic { height:36px; } .edHead .pwr { position:static; }
+  .edHead div { min-width:0; display:grid; gap:2px; } .edHead .name { font-size:15px; }
+  .edHead.off .pic, .edHead.off div { opacity:.45; filter:grayscale(1); }
+  #edBack { height:44px; padding:0 12px; border-radius:5px; font-weight:600; letter-spacing:.1em; color:#1a1205; background:linear-gradient(var(--gold-hi),var(--gold)); box-shadow:inset 0 1px #fff8, 0 1px 2px #000; }
+  .body { padding:10px 14px 14px; border-top:1px solid var(--rule); box-shadow:inset 0 1px 0 #0006; }
+  .model { display:block; width:100%; height:44px; font-size:16px; font-weight:600; letter-spacing:.04em; padding:0 30px 0 12px; border-radius:3px; appearance:none; -webkit-appearance:none;
+    color:var(--gold-hi); border:1px solid var(--gold-lo); box-shadow:inset 0 1px 3px #000, 0 1px 0 #ffffff26;
+    background:linear-gradient(45deg,#0000 50%,var(--gold) 50%) right 16px center/6px 6px no-repeat, linear-gradient(135deg,var(--gold) 50%,#0000 50%) right 10px center/6px 6px no-repeat, #101011; }
+  .ref { font-size:12px; opacity:.75; margin:5px 2px 0; font-style:italic; }
+  .knobs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px 6px; margin-top:12px; }
+  .ctl { display:grid; justify-items:center; gap:5px; min-width:0; }
+  .ctl label, .plab { font-size:12.5px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+  .knobs .val { font-size:13px; line-height:20px; padding:0 6px; min-width:56px; max-width:100%; text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+  /* knob: gold arc = value, cap carries the indicator; all CSS, one custom property */
+  .knob { --v:0; --d:68px; width:var(--d); height:var(--d); border-radius:50%; position:relative; touch-action:pan-y; cursor:ew-resize; flex:none;
+    background:conic-gradient(from 225deg,var(--gold) calc(var(--v)*270deg),#00000090 0 270deg,#0000 0); }
+  .knob::before { content:''; position:absolute; inset:6px; border-radius:50%;
+    background:radial-gradient(circle at 50% 28%,#ffffff2e,#0000 55%), conic-gradient(#39393d,#141415,#4b4b50,#161617,#3f3f43,#141415,#39393d);
+    box-shadow:0 0 0 1px #000, 0 3px 5px #000c, inset 0 1px 1px #ffffff40; }
+  .knob i { position:absolute; inset:6px; border-radius:50%; transform:rotate(calc(-135deg + var(--v)*270deg)); }
+  .knob i::after { content:''; position:absolute; left:calc(50% - 1.5px); top:3px; width:3px; height:34%; border-radius:2px; background:linear-gradient(var(--gold-hi),var(--gold)); box-shadow:0 0 3px #000; }
+
+  details { margin-top:6px; background:var(--brush),#1b1b1d; color:#9a917c; box-shadow:inset 0 1px #ffffff22; }
+  summary { min-height:40px; padding:10px 14px; letter-spacing:.08em; cursor:pointer; }
+  #log { font:10px/1.5 ui-monospace,Menlo,monospace; max-height:220px; overflow:auto; white-space:pre; margin:0 8px 8px; padding:8px; min-height:40px; text-shadow:none; }
+
+  /* ---- LIVE ---- */
+  #live { flex:1; grid-template-rows:minmax(150px,1.2fr) minmax(96px,1fr) auto; padding:10px 8px; display:grid; gap:10px; background:var(--brush),var(--metal); margin-top:4px; box-shadow:inset 0 1px #ffffff33; }
+  .big { display:grid; grid-template-columns:64px minmax(0,1fr) 64px; align-items:stretch; min-height:150px; }
+  .big button { font-size:30px; color:var(--amber); }
+  .big button:disabled { opacity:.25; }
+  .big > div { display:grid; align-content:center; justify-items:center; min-width:0; text-align:center; }
+  #lnum { font-size:104px; line-height:.95; letter-spacing:.02em; }
+  #lname { font-size:24px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .abc { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  .abc button { min-height:96px; padding:8px 4px; border-radius:5px; display:grid; align-content:center; gap:6px; color:#b8ae97;
+    background:var(--brush),#17171a; box-shadow:0 0 0 1px #000, 0 0 0 2px var(--gold-lo), 0 3px 5px #000a, inset 0 1px #ffffff2e; }
+  .abc b { font:400 54px/1 Didot,"Bodoni 72",Georgia,serif; }
+  .abc span { font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-height:17px; }
+  .abc button[aria-pressed=true] { color:#1a1205; background:linear-gradient(var(--gold-hi),var(--gold) 50%,#b07c2c); box-shadow:0 0 0 1px #000, 0 0 0 2px var(--gold-hi), 0 0 18px #ffb42e66, inset 0 1px #fff9; }
+  #sig { padding:0 8px 8px; min-width:0; }
+  .sigHead { display:flex; align-items:center; gap:8px; height:44px; font:12px/1 var(--label); letter-spacing:.1em; text-shadow:none; }
+  .sigHead b { font-weight:600; letter-spacing:.16em; }
+  #sigSrc { flex:1; min-width:0; opacity:.7; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #bpm2 { font:17px var(--digits); white-space:nowrap; letter-spacing:0; }
+  #sigOff { align-self:stretch; min-width:48px; padding:0 4px; display:grid; place-items:center; }
+  #sigOff i, #sigOn { font-style:normal; letter-spacing:.12em; color:var(--amber); border:1px solid #a07828; border-radius:4px; background:#1a1408; }
+  #sigOff i { font-size:11px; padding:7px 9px; }
+  #scope { display:block; width:100%; height:118px; }
+  #sigIdle { min-height:118px; display:grid; place-items:center; align-content:center; gap:10px; text-align:center; }
+  #sigOn { min-height:48px; padding:0 18px; font-size:14px; font-weight:600; }
+  #sigMsg { font:12.5px/1.35 var(--label); text-shadow:none; max-width:30em; } #sigMsg:empty { display:none; }
+  #bpm2:empty::after { content:'– – –'; opacity:.35; }
+
+  /* ---- bottom bar ---- */
+  footer { position:fixed; left:0; right:0; bottom:0; z-index:5; padding:0 calc(8px + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(8px + env(safe-area-inset-left));
+    background:var(--brush),#19191b; border-top:1px solid var(--gold-lo); box-shadow:0 -4px 10px #000a; }
+  footer > div { max-width:884px; margin:0 auto; height:var(--bar); display:flex; gap:8px; align-items:center; }
+  footer button { height:64px; border-radius:5px; font-weight:600; letter-spacing:.16em; font-size:16px; background:var(--brush),#2a2a2d; box-shadow:0 0 0 1px #000, 0 2px 3px #000, inset 0 1px #ffffff3a; }
+  #tap { flex:1; color:var(--gold-hi); box-shadow:0 0 0 1px #000, 0 0 0 2px var(--gold-lo), 0 2px 3px #000, inset 0 1px #ffffff3a; }
+  #tap.hit { background:var(--amber); color:#1a1205; box-shadow:0 0 0 1px #000, 0 0 0 2px var(--gold-hi), 0 0 16px var(--amber); }
+  #bpm { width:92px; height:64px; display:grid; place-items:center; font-size:17px; white-space:nowrap; }
+  #bpm:empty::after { content:'– – –'; opacity:.35; }
+  #save { padding:0 14px; }
+
+  /* ---- bottom sheet ---- */
+  dialog { margin:auto auto 0; width:100%; max-width:min(100%,520px); max-height:100dvh; overflow:auto; padding:0; border:0; color:var(--ink);
+    background:var(--brush),var(--metal); border-top:2px solid var(--gold); border-radius:12px 12px 0 0; box-shadow:0 -8px 30px #000; }
+  dialog::backdrop { background:#000000b0; }
+  dialog .ctl { gap:12px; padding:12px 14px calc(16px + env(safe-area-inset-bottom)); justify-items:stretch; }
+  .shHead { display:flex; align-items:center; gap:10px; }
+  .shHead div { flex:1; min-width:0; }
+  .shHead b { display:block; font-size:19px; letter-spacing:.1em; text-transform:uppercase; color:var(--gold); }
+  .shHead span { font-size:13px; opacity:.7; }
+  #shDone { height:44px; padding:0 18px; border-radius:5px; font-weight:600; letter-spacing:.1em; color:#1a1205; background:linear-gradient(var(--gold-hi),var(--gold)); }
+  dialog .val { font-size:40px; line-height:64px; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; }
+  .shRow { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .shRow button { width:76px; height:76px; border-radius:50%; font-size:40px; line-height:1; color:var(--gold-hi);
+    background:radial-gradient(circle at 50% 30%,#4a4a4e,#161617 70%); box-shadow:0 0 0 2px #0b0b0c, 0 0 0 3px var(--gold-lo), 0 3px 5px #000; }
+  .shRow button:active { color:var(--amber); box-shadow:0 0 0 2px #0b0b0c, 0 0 0 3px var(--gold), 0 0 12px #ffb42e88; }
+  dialog .knob { --d:150px; }
+  dialog .knob::before, dialog .knob i { inset:11px; }
+  dialog .numRow { text-transform:none; overflow:visible; display:flex; align-items:center; justify-content:center; gap:10px; font-size:14px; letter-spacing:.06em; }
+  #num { width:120px; height:46px; font:22px var(--digits); text-align:center; border:1px solid var(--gold-lo); outline-offset:2px; }
+
+  @media (orientation:landscape) {
+    .knobs { grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); }
+    #live { grid-template-columns:1.2fr 1fr; grid-template-rows:1fr auto; }
+    .big { grid-row:1/3; min-height:0; }
+    #lnum { font-size:76px; }
+    .abc button { min-height:64px; } .abc b { font-size:36px; }
+    #rack { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    #scope, #sigIdle { height:48px; min-height:48px; }
+  }
+  @media (orientation:landscape) and (max-height:480px) {
+    dialog .ctl { grid-template-columns:1fr 1.3fr; align-items:center; gap:8px 16px; padding-top:8px; }
+    .shHead, .numRow { grid-column:1; } dialog .val { grid-column:1; }
+    .shRow { grid-column:2; grid-row:1/4; }
+    dialog .knob { --d:124px; }
+  }
+  @media (max-width:340px) { h1 { font-size:16px; letter-spacing:.14em; } .seg button { min-width:50px; } #bpm { width:80px; font-size:15px; } #lnum { font-size:88px; } }
+  @media (prefers-reduced-motion:no-preference) { #tap { transition:background .12s; } #tap.hit { transition:none; } }
+  #bt { font:inherit; font-size:11px; letter-spacing:.12em; color:#f0b040; background:#1a1408; border:1px solid #a07828; border-radius:4px; padding:6px 10px; margin-left:6px; min-height:32px; position:relative; z-index:2; }
+  #bt:active { background:#a07828; color:#111; }
+</style>
+</head>
+<body data-screen="edit">
+<div id="app"><div class="bay">
+  <header>
+    <span class="ear"><i class="screw"></i></span>
+    <div class="top">
+      <h1>GE100 PRO</h1>
+      <div class="seg" role="group" aria-label="Screen">
+        <button data-go="edit" aria-pressed="true">EDIT</button><button data-go="live" aria-pressed="false">LIVE</button>
+      </div>
+      <div class="now lcd">
+        <span id="pnum">---</span><span id="pname"></span>
+        <span class="stat"><i class="dot" id="dot"></i><span id="status">connecting…</span> <button id="bt" hidden>BLUETOOTH</button></span>
+        <svg width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><path d="M2 7l4-4 4 4M2 11l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        <select id="preset" aria-label="Preset"></select>
+      </div>
+    </div>
+    <span class="ear"><i class="screw"></i></span>
+  </header>
+
+  <main id="edit">
+    <div id="rack" aria-label="Signal chain"></div>
+    <section id="ed" class="plate" hidden aria-label="Effect editor">
+      <div class="edHead">
+        <button id="edBack" aria-label="Back to the pedalboard">‹ BACK</button>
+        <span class="pic" id="edPic"></span>
+        <div><b class="type" id="edType"></b><span class="name" id="edName"></span></div>
+        <button class="pwr" id="edPwr" aria-pressed="false"></button>
+      </div>
+      <div class="body" id="edBody"></div>
+    </section>
+    <div class="wait" id="wait">Waiting for the pedal…</div>
+    <details>
+      <summary>Service panel: device messages</summary>
+      <div id="log" class="lcd"></div>
+    </details>
+  </main>
+
+  <main id="live">
+    <div class="big lcd">
+      <button id="bankDn" aria-label="Previous bank">◀</button>
+      <div><span id="lnum">---</span><span id="lname"></span></div>
+      <button id="bankUp" aria-label="Next bank">▶</button>
+    </div>
+    <div class="abc" id="abc">
+      <button><b>A</b><span></span></button><button><b>B</b><span></span></button><button><b>C</b><span></span></button>
+    </div>
+    <div class="lcd" id="sig">
+      <div class="sigHead"><b>SIGNAL</b><span id="sigSrc"></span><span id="bpm2" aria-label="Tempo"></span><button id="sigOff" hidden aria-label="Turn signal view off"><i>OFF</i></button></div>
+      <canvas id="scope" hidden role="img" aria-label="Input signal: waveform and level meter"></canvas>
+      <div id="sigIdle"><button id="sigOn">ENABLE SIGNAL VIEW</button><span id="sigMsg" role="status"></span></div>
+    </div>
+  </main>
+</div></div>
+
+<footer><div>
+  <button id="tap" title="Tap twice or more. Shortcut: Space">TAP</button>
+  <span class="lcd" id="bpm"></span>
+  <button id="save" title="Store the current sound into this preset slot on the pedal">SAVE</button>
+</div></footer>
+
+<dialog id="sheet" aria-labelledby="shTitle">
+  <div class="ctl">
+    <div class="shHead"><div><b id="shTitle"></b><span id="shSub"></span></div><button id="shDone">Done</button></div>
+    <output class="val lcd"></output>
+    <div class="shRow"><button id="shDec" aria-label="Decrease by one step">−</button><span id="shKnob"></span><button id="shInc" aria-label="Increase by one step">+</button></div>
+    <label class="numRow" id="numRow">Exact value <input id="num" class="lcd" type="number" inputmode="numeric"> <span id="numUnit"></span></label>
+  </div>
+</dialog>
+
+<script>
+const SUB_FACTOR = [0, 1, 2/3, 1.5, .5, 1/3, .75, .25, 1/6, .375]   // delay time as a fraction of a quarter note
+const CMD_NAMES = { 5:'effect on/off', 8:'param changed on pedal', 18:'globals', 21:'preset changed', 36:'slot data', 38:'write ok', 42:'preset names', 48:'save result', 54:'bpm', 67:'pedal screen', 73:'rhythm' }
+const $ = id => document.getElementById(id)
+
+// `sel` is only written by onMsg (kept from index.html); `open` is the slot shown in the editor (-1 = the tile grid).
+let MEASURED = {}, FX, slots = Array(10).fill(null), globals = null, sel = -1, names = {}, connected = false
+let open = -1, drag = null, sheetAt = null
+
+// ===== MOCK (?mock): a fake pedal behind fetch. Inert without ?mock; nothing below this fence knows about it. =====
+const MOCK = /[?&]mock\b/.test(location.search)
+if (MOCK) {
+  const real = window.fetch
+  window.fetch = (url, o) => {
+    if (o?.method !== 'POST') return real(url, o)
+    if (url === '/tap') onMsg({ tap:1 })
+    else { const { cmd, data } = JSON.parse(o.body); if (cmd === 19) onMsg({ cmd:18, hex:data.map(x => x.toString(16).padStart(2, '0')).join('') }) }   // preset switch: echo the globals back
+    return Promise.resolve(new Response(null, { status:204 }))
+  }
+}
+const mockBoot = () => fetch('/mock.json').then(r => r.json()).then(j => {
+  onMsg({ status:'connected' }); onMsg({ cmd:18, hex:j.globals }); j.slots.forEach(hex => onMsg({ cmd:36, hex }))
+  names = j.names; renderPresets()
+})
+// Stand-in for the audio input: a plucked low A every 1.5 s, decaying, over a little hiss. Only ever called when MOCK.
+const mockSignal = buf => {
+  const t = performance.now() / 1000, a = .3 * Math.exp(-3 * (t % 1.5))
+  for (let i = 0; i < buf.length; i++) { const x = 2 * Math.PI * 110 * (t + i / 48000); buf[i] = a * (Math.sin(x) + .5 * Math.sin(2 * x + 1) + .25 * Math.sin(3 * x)) / 1.4 + (Math.random() - .5) * .002 }
+}
+// ===== end MOCK =====
+
+// ---- transport: one command at a time, 40 ms apart (the pedal drops bursts) ----
+// ===== BLUETOOTH: the page talks to the pedal directly, no Mac and no server. =====
+// Verified on the pedal: service fff0, write requests to fff1, replies notify on fff2, no pairing. Packets are the same as over
+// USB (AA 55 | len u16le | cmd | data | crc16), just without USB's HID wrapper. In this mode the page also does the jobs
+// server.js does over USB: foot tap tempo, and re-asking for slots the pedal drops right after a preset change.
+const BLE = { dev:null, tx:null, buf:new Uint8Array(0), want:new Set(), taps:[] }
+function pack(cmd, data = []) {
+  const body = [data.length + 1 & 255, data.length + 1 >> 8, cmd, ...data]
+  let c = 0
+  for (const x of body) { c ^= x << 8; for (let i = 0; i < 8; i++) c = (c & 0x8000 ? c << 1 ^ 0x1021 : c << 1) & 0xffff }
+  c ^= 0xffff
+  return Uint8Array.from([0xaa, 0x55, ...body, c >> 8, c & 255])
+}
+function bleLoadSlots(tries = 4) {
+  if (tries === 4) BLE.want = new Set(Array(10).keys())
+  BLE.want.forEach(i => send(35, [i]))
+  if (tries > 1) setTimeout(() => { if (BLE.tx && BLE.want.size) bleLoadSlots(tries - 1) }, 1200)
+}
+function blePacket(cmd, data) {
+  if ((cmd === 18 || cmd === 21) && data.length === 44) {
+    // Footswitch of the preset you are already on = pedal re-announces it byte for byte = a tap.
+    if (cmd === 21 && globals && globals.every((v, i) => v === data[i])) return bleTap()
+    const switched = !globals || u16(globals, 0) !== u16(data, 0)
+    onMsg({ cmd, hex: hexOf(data) })
+    if (switched) { BLE.taps = []; bleLoadSlots() }
+    return
+  }
+  if (cmd === 36) BLE.want.delete(data[0])
+  onMsg({ cmd, hex: hexOf(data) })
+  if (cmd >= 4 && cmd <= 11) { clearTimeout(BLE.t); BLE.t = setTimeout(bleLoadSlots, 150) }   // edited on the pedal itself
+}
+const hexOf = b => Array.from(b, x => x.toString(16).padStart(2, '0')).join('')
+function bleTap() {
+  const now = performance.now(), T = BLE
+  if (T.taps.length && now - T.taps.at(-1) > 2000) T.taps = []
+  T.taps = [...T.taps, now].slice(-5)
+  onMsg({ tap: T.taps.length })
+  if (T.taps.length < 2) return
+  const beat = (T.taps.at(-1) - T.taps[0]) / (T.taps.length - 1)
+  BPM = Math.round(60000 / beat)
+  let n = 0
+  slots.forEach(s => {
+    if (!s?.present || s.type !== 7) return
+    let hit = false
+    for (const [t, sub] of s.serial === 8 ? [[2, 3], [4, 5]] : [[2, 3]]) {      // [time, subdivision]; Dual Delay has two
+      if (!u16(s.bytes, 9 + sub * 2)) continue                                   // Sub-D OFF: free time, tap leaves it alone
+      const old = u16(s.bytes, 9 + t * 2)
+      const ms = Math.max(40, Math.min(2500, Math.round(beat * (SUB_FACTOR[u16(s.bytes, 9 + sub * 2)] || 1))))
+      setU16(s.bytes, 9 + t * 2, ms); hit = true
+      if (t === 2 && u16(s.bytes, 21) === old) setU16(s.bytes, 21, ms)          // same mirror assumption as server.js
+    }
+    if (hit) { writeSlot(s); n++ }
+  })
+  if (n) send(65, [5])                                  // back to the pedal's play screen (writes open the delay page)
+  if (!busy()) render(); else showBpm()
+}
+async function bleOpen() {
+  const svc = await (await BLE.dev.gatt.connect()).getPrimaryService(0xfff0)
+  const rx = await svc.getCharacteristic(0xfff2)
+  rx.addEventListener('characteristicvaluechanged', e => {
+    const v = new Uint8Array(e.target.value.buffer, e.target.value.byteOffset, e.target.value.byteLength)
+    const b = BLE.buf = Uint8Array.from([...BLE.buf, ...v])
+    let at = 0
+    for (;;) {                                                   // a notification can hold several packets, or part of one
+      while (at + 1 < b.length && !(b[at] === 0xaa && b[at + 1] === 0x55)) at++
+      if (at + 4 > b.length) break
+      const len = b[at + 2] | b[at + 3] << 8
+      if (at + 4 + len + 2 > b.length) break
+      blePacket(b[at + 4], b.slice(at + 5, at + 4 + len))
+      at += 4 + len + 2
+    }
+    BLE.buf = b.slice(at)
+  })
+  await rx.startNotifications()
+  BLE.tx = await svc.getCharacteristic(0xfff1)
+  BLE.es?.close(); BLE.es = null                                  // stop listening to the USB bridge, if it was there
+  globals = null
+  onMsg({ status:'connected' })
+}
+async function bleConnect() {
+  try {
+    BLE.dev = await navigator.bluetooth.requestDevice({ filters:[{ namePrefix:'GP1' }], optionalServices:[0xfff0] })
+    BLE.dev.addEventListener('gattserverdisconnected', async () => {
+      BLE.tx = null; onMsg({ status:'disconnected' })
+      for (let i = 0; i < 5 && !BLE.tx; i++) { await new Promise(r => setTimeout(r, 1500)); await bleOpen().catch(() => {}) }   // walked out of range, pedal power-cycled…
+    })
+    $('status').textContent = 'connecting…'
+    await bleOpen()
+  } catch (e) { if (e.name !== 'NotFoundError') $('status').textContent = 'Bluetooth: ' + e.message }   // NotFoundError = chooser cancelled
+}
+// ===== end BLUETOOTH =====
+
+let chain = Promise.resolve()
+const send = (cmd, data = []) => chain = chain.then(async () => {
+  if (BLE.tx) await BLE.tx.writeValueWithResponse(pack(cmd, data)).catch(() => {})
+  else await fetch('/send', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ cmd, data:[...data] }) }).catch(() => {})
+  await new Promise(r => setTimeout(r, 40))
+})
+const refreshSlots = () => { for (let i = 0; i < 10; i++) send(35, [i]) }
+let refreshTimer
+const refreshSoon = () => { clearTimeout(refreshTimer); refreshTimer = setTimeout(() => { send(17); }, 150) }
+
+// ---- raw u16 <-> real-world value. Rules are Mooer Studio's own; it just never shows the result. ----
+const u16 = (b, o) => b[o] | b[o+1] << 8
+const setU16 = (b, o, v) => { b[o] = v & 255; b[o+1] = v >> 8 }
+// Piecewise-linear lookup through points measured on the actual pedal (tools/sweep_*.py). "≈" marks these as measured, not specified.
+function measured(p, s) {
+  const m = s && MEASURED[FX.types[s.type].type]?.[s.serial]?.[p.name]
+  if (!m) return null
+  return r => {
+    const P = m.pts, i = Math.max(1, P.findIndex(q => q[0] >= r) < 0 ? P.length - 1 : P.findIndex(q => q[0] >= r))
+    const [x0, y0] = P[i - 1], [x1, y1] = P[i], v = y0 + (y1 - y0) * (r - x0) / (x1 - x0)
+    return '≈ ' + (v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v.toFixed(2)) + ' ' + m.unit
+  }
+}
+function spec(p, s) {
+  const mf = measured(p, s)
+  if (mf) return { lo:0, hi:100, fmt:mf, dflt:d => Math.round((d - p.min) / (p.max - p.min) * 100) }
+  if (p.kind === 'sub') return { lo:0, hi:p.max, fmt:r => FX.subD[r] ?? r }
+  if (p.label === 'P_CAB_LOW_CUT') return { lo:0, hi:p.max, fmt:r => r ? r + 19 + ' Hz' : 'OFF' }
+  if (p.label === 'P_CAB_HIGH_CUT') return { lo:0, hi:p.max, fmt:r => r ? 20000 - (r - 1) + ' Hz' : 'OFF' }
+  if (p.kind === 'time' || p.kind === 'hz') { const u = p.unit || 'ms'; return { lo:p.min, hi:p.max, fmt:r => r + ' ' + u, dflt:d => d } }
+  if (p.unit === 'dB') return { lo:0, hi:p.max - p.min, fmt:r => (r + p.min > 0 ? '+' : '') + (r + p.min) + ' dB', dflt:d => d - p.min }
+  // Units below this line are NOT in Mooer's tables; inferred from the ranges (±12 = semitones, ±20 = cents, 300..4000 sweep = Hz).
+  if (p.kind === 'pitch') { const u = p.max === 12 ? ' st' : ' cents'; return { lo:0, hi:(p.max - p.min) * 10, fmt:r => { const v = p.min + r / 10; return (v > 0 ? '+' : '') + v.toFixed(1) + u }, dflt:d => (d - p.min) * 10 } }
+  if (p.kind === 'tube' || p.kind === 'mic' || p.kind === 'range') return { lo:0, hi:p.max - p.min, fmt:r => r + p.min + (p.label === 'G_DELAY_RANGE' ? ' Hz' : ''), dflt:d => d - p.min }
+  // Amp dials read 0-10 like a real amp panel (Mooer's table scale); the pedal stores 0-100.
+  if (p.label.startsWith('P_AMP_')) return { lo:0, hi:100, fmt:r => (r / 10).toFixed(1), dflt:d => Math.round(d * 10) }
+  return { lo:0, hi:100, fmt:r => String(r), dflt:d => Math.round((d - p.min) / (p.max - p.min) * 100) }
+}
+
+function parseSlot(b) {
+  const type = u16(b, 3), serial = u16(b, 7)
+  const mem = new TextDecoder().decode(b.slice(31, 51)).replace(/\0.*$/, '').trim()
+  let fx = FX.types[type]?.effects[serial], name = fx?.name
+  if (type === 2) { fx = FX.types[2].effects[0]; name = FX.amps[serial] ?? 'Amp ' + serial }
+  if (type === 3) { fx = FX.types[3].effects[0]; name = FX.cabs[serial] ?? (mem || 'IR ' + serial) }
+  return { bytes:b, present:u16(b, 1) === 1, type, on:u16(b, 5) === 1, serial, name:name ?? '#' + serial, fx,
+           params:(fx?.params ?? []).filter(p => !p.hidden) }
+}
+const writeSlot = s => send(37, s.bytes)
+const presetLabel = i => `${Math.ceil(i / 3)}${'ABC'[(i - 1) % 3]}`
+
+// ---- parameter values: one place reads, one place writes, every knob showing that parameter repaints ----
+// Looked up live by slot index (never a captured slot object), so the bottom sheet survives new data arriving.
+const info = (i, k) => {
+  const s = slots[i], p = s?.present && s.params[k]
+  return p ? { s, p, sp:spec(p, s), raw:u16(s.bytes, 9 + k * 2) } : null
+}
+function setVal(i, k, v) {
+  const n = info(i, k); if (!n) return
+  v = Math.min(n.sp.hi, Math.max(n.sp.lo, Math.round(v)))
+  if (v === n.raw || Number.isNaN(v)) return
+  const s = n.s
+  setU16(s.bytes, 9 + k * 2, v); paint(i, k); renderChain()
+  if (s.bytes.pending) return                // coalesce drags: at most one write queued
+  s.bytes.pending = true; chain.then(() => { s.bytes.pending = false; writeSlot(s) })
+}
+function paint(i, k) {
+  const n = info(i, k); if (!n) return
+  const txt = String(n.sp.fmt(n.raw)), f = Math.min(1, Math.max(0, (n.raw - n.sp.lo) / (n.sp.hi - n.sp.lo || 1)))
+  document.querySelectorAll(`.knob[data-i="${i}"][data-k="${k}"]`).forEach(el => {
+    el.style.setProperty('--v', f)
+    el.setAttribute('aria-valuemin', n.sp.lo); el.setAttribute('aria-valuemax', n.sp.hi)
+    el.setAttribute('aria-valuenow', n.raw); el.setAttribute('aria-valuetext', txt)
+    el.closest('.ctl').querySelector('.val').textContent = txt
+  })
+  if (sheetAt && sheetAt.i === i && sheetAt.k === k && document.activeElement !== $('num')) $('num').value = n.raw
+}
+function makeKnob(i, k, inSheet) {
+  const el = document.createElement('div'), n = info(i, k)
+  el.className = 'knob'; el.dataset.i = i; el.dataset.k = k; el.tabIndex = 0; el.innerHTML = '<i></i>'
+  el.setAttribute('role', 'slider'); el.setAttribute('aria-label', n.p.name); el.setAttribute('aria-orientation', 'horizontal')
+  let d = null
+  el.onpointerdown = e => {
+    const n = info(i, k); if (!n || e.button > 0) return
+    el.setPointerCapture(e.pointerId)
+    const range = n.sp.hi - n.sp.lo || 1
+    // 220 px sweeps a 0-100 dial; wider ranges get more travel (square root, so 40-2500 ms is ~1100 px, about 2 ms per px)
+    d = drag = { x:e.clientX, raw:n.raw, moved:false, px:220 * Math.max(1, Math.sqrt(range / 100)) / range }
+  }
+  el.onpointermove = e => {
+    if (!d) return
+    const dx = e.clientX - d.x
+    if (Math.abs(dx) > 6) d.moved = true
+    if (d.moved) setVal(i, k, d.raw + dx / d.px)
+  }
+  const end = isTap => () => {
+    if (!d) return
+    const moved = d.moved; d = drag = null
+    if (moved) render()                       // pick up anything that arrived while the knob was held
+    else if (isTap && !inSheet) openSheet(i, k)
+  }
+  el.onpointerup = end(true); el.onpointercancel = end(false)   // cancel = the browser took the gesture for a vertical scroll
+  el.onkeydown = e => {
+    const n = info(i, k); if (!n) return
+    const step = { ArrowRight:1, ArrowUp:1, ArrowLeft:-1, ArrowDown:-1, PageUp:10, PageDown:-10 }[e.key]
+    if (step) setVal(i, k, n.raw + step)
+    else if (e.key === 'Home') setVal(i, k, n.sp.lo)
+    else if (e.key === 'End') setVal(i, k, n.sp.hi)
+    else if ((e.key === 'Enter' || e.key === ' ') && !inSheet) openSheet(i, k)
+    else return
+    e.preventDefault()
+  }
+  return el
+}
+
+// ---- bottom sheet ----
+function openSheet(i, k) {
+  const n = info(i, k); if (!n) return
+  sheetAt = { i, k }
+  $('shTitle').textContent = n.p.name
+  $('shSub').textContent = `${FX.types[n.s.type]?.type ?? ''} ${n.s.name}`
+  $('shKnob').replaceChildren(makeKnob(i, k, true))
+  // typing is offered only where the number on screen IS the raw value (plain ms / Hz)
+  const ends = [n.sp.lo, n.sp.hi].map(r => { const m = /^(\d+) (ms|Hz)$/.exec(n.sp.fmt(r)); return m && +m[1] === r ? m[2] : '' })
+  const unit = ends[0] && ends[1]
+  $('numRow').hidden = !unit
+  $('num').min = n.sp.lo; $('num').max = n.sp.hi; $('numUnit').textContent = unit ? `${unit} (${n.sp.lo}–${n.sp.hi})` : ''
+  paint(i, k)
+  if (!$('sheet').open) $('sheet').showModal()
+}
+$('num').onchange = () => { if (sheetAt && $('num').value !== '') setVal(sheetAt.i, sheetAt.k, +$('num').value); $('num').blur(); if (sheetAt) paint(sheetAt.i, sheetAt.k) }
+$('num').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('num').onchange() } }
+$('shDone').onclick = () => $('sheet').close()
+$('sheet').onclick = e => { if (e.target === $('sheet')) $('sheet').close() }   // backdrop
+$('sheet').onclose = () => { sheetAt = null; $('shKnob').replaceChildren(); render() }
+for (const [id, dir] of [['shDec', -1], ['shInc', 1]]) {
+  const b = $(id), step = () => { const n = sheetAt && info(sheetAt.i, sheetAt.k); if (n) setVal(sheetAt.i, sheetAt.k, n.raw + dir) }
+  let t, iv
+  const stop = () => { clearTimeout(t); clearInterval(iv) }
+  b.onpointerdown = e => { if (e.button > 0) return; stop(); step(); t = setTimeout(() => iv = setInterval(step, 60), 400) }   // hold to repeat
+  b.onpointerup = b.onpointercancel = b.onpointerleave = stop
+  b.onclick = e => { if (e.detail === 0) step() }   // keyboard activation
+  b.oncontextmenu = e => e.preventDefault()
+}
+
+// ---- pictures: one drawing per kind of effect, shared by the tile and the editor header ----
+const svg = d => `<svg viewBox="0 0 120 72" aria-hidden="true">${d}</svg>`
+const dials = (y, ...xs) => xs.map(x => `<circle cx="${x}" cy="${y}" r="5"/><path d="M${x} ${y}v-4" class="g"/>`).join('')
+const wave = (x, y, n, w, h) => `M${x} ${y}q${w / 2} ${-h} ${w} 0` + `t${w} 0`.repeat(n - 1)
+const stomp = d => svg(`<rect x="33" y="3" width="54" height="66" rx="6" class="b"/><circle cx="60" cy="56" r="7"/><circle cx="60" cy="56" r="2.5" class="f"/>${d}`)
+const box = `<rect x="11" y="8" width="98" height="56" rx="4" class="b"/>`
+const PICS = {
+  fx:   stomp(dials(15, 47, 73) + `<circle cx="60" cy="15" r="2" class="f"/><path d="M43 30h34M43 38h34" class="g t"/>`),
+  comp: stomp(`<rect x="41" y="9" width="38" height="21" rx="2"/><path d="M46 26a15 15 0 0 1 28 0" class="g t"/><path d="M60 27l-8-13" class="g"/>` + dials(40, 47, 73)),
+  wah:  svg(`<path d="M17 63h86l-6-10H23z" class="b"/><path d="M24 47l70-22 3 8-70 22z" class="b"/><path d="M40 43l2.4 6.4M54 38.6l2.4 6.4M68 34.2l2.4 6.4M82 29.8l2.4 6.4" class="g t"/><circle cx="62" cy="51" r="4" class="f"/>`),
+  1:    stomp(dials(14, 46, 60, 74) + `<path d="M41 34c3 0 3-8 6-8h7c3 0 3 16 6 16h7c3 0 3-8 6-8h6" class="g"/>`),
+  2:    svg(`<path d="M46 9V7q0-4 4-4h20q4 0 4 4v2M22 65v3M98 65v3"/><rect x="10" y="9" width="100" height="56" rx="4" class="b"/><path d="M10 29h100"/>`
+          + [24, 38, 52, 66, 80].map(x => `<circle cx="${x}" cy="19" r="3.5" class="f"/>`).join('') + `<circle cx="98" cy="19" r="3"/>`
+          + `<path d="${Array.from({ length:13 }, (_, n) => `M${18 + n * 7} 35v24`).join('')}" class="t"/><rect x="15" y="33" width="90" height="28" rx="2" class="g t"/>`),
+  3:    svg(`<rect x="27" y="3" width="66" height="66" rx="5" class="b"/>` + [[45, 21], [75, 21], [45, 51], [75, 51]].map(([x, y]) =>
+          `<circle cx="${x}" cy="${y}" r="12"/><circle cx="${x}" cy="${y}" r="8" class="t"/><circle cx="${x}" cy="${y}" r="3.5" class="f"/>`).join('')),
+  4:    stomp(dials(14, 73) + `<circle cx="47" cy="14" r="2" class="f"/><path d="M41 28h38" class="g t" stroke-dasharray="3 3"/><path d="M41 37l3-2 3 3 3-3 3 2 4-17 4 21 4-10 3 6 3-2 3 2"/>`),
+  5:    svg(box + `<path d="M19 36h82" class="t"/>` + [24, 40, 30, 44, 22].map((y, n) => { const x = 26 + n * 17; return `<path d="M${x} 16v40" class="t"/><rect x="${x - 5}" y="${y - 3}" width="10" height="6" rx="1.5" class="f"/>` }).join('')),
+  6:    stomp(dials(14, 47, 73) + `<path d="${wave(41, 31, 4, 9.5, 12)}" class="g"/><path d="${wave(41, 37, 4, 9.5, -12)}" class="t"/>`),
+  7:    svg(box + [38, 82].map(x => `<circle cx="${x}" cy="30" r="13"/><path d="M${x} 30v-10M${x} 30l8.7 5M${x} 30l-8.7 5" class="t"/><circle cx="${x}" cy="30" r="3.5" class="f"/>`).join('')
+          + `<path d="M38 43l14 9h16l14-9" class="g"/><rect x="55" y="48" width="10" height="8" rx="1"/>`),
+  8:    svg(`<rect x="10" y="14" width="100" height="44" rx="4" class="b"/><path d="M20 21v30M100 21v30"/><path d="${wave(20, 26, 16, 5, 7)}M${wave(20, 46, 16, 5, 7).slice(1)}" class="g"/><path d="${wave(20, 36, 16, 5, -7)}" class="t"/>`),
+}
+const picKey = s => s.type === 0 ? (/COMP/i.test(s.name) ? 'comp' : /WAH/i.test(s.name) ? 'wah' : 'fx') : PICS[s.type] ? s.type : 'fx'
+const setPic = (el, s) => { const k = String(picKey(s)); if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = PICS[k] } }   // only touch the DOM when the kind changes
+// The tile's LCD line: the one or two values you would glance at for this kind of effect.
+function sumLine(s) {
+  const val = k => spec(s.params[k], s).fmt(u16(s.bytes, 9 + k * 2)), by = f => s.params.findIndex(f)
+  if (s.type === 5) return s.params.length + ' band'
+  if (s.type === 7 && by(p => p.kind === 'time') >= 0) return [by(p => p.kind === 'time'), by(p => p.kind === 'sub')].filter(k => k >= 0).map(val).join(' · ')
+  const key = by(p => ({ 2:/^gain$/i, 4:/thres|sens/i, 8:/decay/i })[s.type]?.test(p.name))
+  return (key >= 0 ? [key] : [0, 1]).filter(k => s.params[k]).map(k => `${s.params[k].name.replace(/ CUT$/, '')} ${val(k)}`).join(' · ') || '—'
+}
+
+// ---- render ----
+// The ten tiles exist once; renderChain only updates their faces (and the editor's header) in place, so it is safe while a knob is held.
+const PWR = `<i><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v7M5 4.6a6 6 0 1 0 8 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></i>`
+const togglePwr = i => { const s = slots[i]; if (!s) return; setU16(s.bytes, 5, s.on ? 0 : 1); slots[i] = parseSlot(s.bytes); writeSlot(s); render() }
+const strips = Array.from({ length:10 }, (_, i) => {
+  const el = document.createElement('section'); el.className = 'tile plate'; el.hidden = true
+  el.innerHTML = `<button class="open"><i class="pos"></i><span class="pic"></span><b class="type"></b><span class="name"></span><span class="sum lcd"></span></button>
+    <button class="pwr" aria-pressed="false">${PWR}</button>`
+  el.querySelector('.pwr').onclick = () => togglePwr(i)
+  el.querySelector('.open').onclick = () => { open = i; render(); scrollTo(0, 0); $('edBack').focus({ preventScroll:true }) }
+  $('rack').append(el)
+  return el
+})
+$('edPwr').innerHTML = PWR
+$('edPwr').onclick = () => togglePwr(open)
+const closeEd = () => { const i = open; if (i < 0) return; open = -1; render(); strips[i].firstChild.focus({ preventScroll:true }) }
+$('edBack').onclick = closeEd
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').open) closeEd() })
+function renderChain() {
+  let n = 0
+  slots.forEach((s, i) => {
+    const el = strips[i], ok = !!(s && s.present)
+    el.hidden = !ok
+    if (!ok) return
+    const t = FX.types[s.type]?.type ?? '?', [btn, pwr] = el.children, [pos, pic, type, name, sum] = btn.children
+    el.dataset.t = s.type; el.classList.toggle('off', !s.on)
+    pwr.setAttribute('aria-pressed', s.on); pwr.setAttribute('aria-label', `${t} ${s.name} power`)
+    pos.textContent = ++n; setPic(pic, s); type.textContent = t; name.textContent = s.name; sum.textContent = sumLine(s)
+  })
+  const s = slots[open], ed = !!s?.present
+  $('wait').hidden = n > 0; $('rack').hidden = ed; $('ed').hidden = !ed
+  if (!ed) return
+  const t = FX.types[s.type]?.type ?? '?'
+  $('ed').dataset.t = s.type; $('ed').firstElementChild.classList.toggle('off', !s.on)
+  setPic($('edPic'), s); $('edType').textContent = t; $('edName').textContent = s.name
+  $('edPwr').setAttribute('aria-pressed', s.on); $('edPwr').setAttribute('aria-label', `${t} ${s.name} power`)
+}
+function renderPanel() {
+  const s = slots[open], i = open, P = $('edBody')
+  P.replaceChildren()
+  if (sheetAt && !info(sheetAt.i, sheetAt.k)) $('sheet').close()
+  if (!s || !s.present) return
+  const model = document.createElement('select'); model.className = 'model'; model.setAttribute('aria-label', 'Effect model')
+  const list = s.type === 2 ? FX.amps : s.type === 3 ? FX.cabs : FX.types[s.type].effects.map(e => e.name)
+  list.forEach((n, i) => model.add(new Option(n, i)))
+  if (s.serial >= list.length) model.add(new Option(s.name + ' (user file)', s.serial))
+  model.value = s.serial
+  model.onchange = () => {
+    setU16(s.bytes, 7, +model.value)
+    if (s.type !== 2 && s.type !== 3) {   // new model: load its defaults, clear the rest
+      const fx = FX.types[s.type].effects[+model.value]
+      for (let k = 0; k < 10; k++) setU16(s.bytes, 9 + k * 2, 0)
+      fx.params.filter(p => !p.hidden).forEach((p, k) => { const sp = spec(p); setU16(s.bytes, 9 + k * 2, sp.dflt ? sp.dflt(p.default ?? p.min) : (p.default ?? 0)) })
+    }
+    slots[i] = parseSlot(s.bytes); writeSlot(s); render()
+  }
+  P.append(model)
+  if (s.fx?.ref && s.type !== 2 && s.type !== 3) { const ref = document.createElement('div'); ref.className = 'ref'; ref.textContent = 'based on: ' + s.fx.ref; P.append(ref) }
+
+  const grid = document.createElement('div'); grid.className = 'knobs'
+  s.params.forEach((p, k) => {
+    const c = document.createElement('div'); c.className = 'ctl'
+    const lab = document.createElement('span'); lab.className = 'plab'; lab.textContent = p.name
+    const val = document.createElement('output'); val.className = 'val lcd'
+    c.append(lab, makeKnob(i, k), val); grid.append(c)
+  })
+  if (s.params.length) P.append(grid)
+  else P.insertAdjacentHTML('beforeend', '<div class="ref">No adjustable parameters known for this model.</div>')
+  s.params.forEach((p, k) => paint(i, k))
+}
+function renderPresets() {
+  const cur = globals ? u16(globals, 0) : 0, p = $('preset')
+  p.innerHTML = ''
+  for (let i = 1; i <= 150; i++) p.add(new Option(`${presetLabel(i)}  ${names[i] ?? ''}`, i))
+  p.value = cur
+  const lab = cur ? presetLabel(cur) : '---', first = cur - (cur - 1) % 3
+  $('pnum').textContent = $('lnum').textContent = lab
+  $('pname').textContent = $('lname').textContent = names[cur] ?? ''
+  ;[...$('abc').children].forEach((b, j) => {
+    b.setAttribute('aria-pressed', cur === first + j)
+    b.setAttribute('aria-label', `Preset ${cur ? presetLabel(first + j) : 'ABC'[j]} ${names[first + j] ?? ''}`)
+    b.lastChild.textContent = cur ? names[first + j] ?? '' : ''
+  })
+  $('bankDn').disabled = cur - 3 < 1; $('bankUp').disabled = !cur || cur + 3 > 150
+}
+const render = () => { renderChain(); renderPanel(); showBpm() }
+// Equivalent of index.html's "a range input has focus" guard: leave the editor alone while it is in use.
+const busy = () => !!drag || document.activeElement === $('num')
+
+// ---- device events ----
+function log(m) {
+  const L = $('log'), t = new Date().toTimeString().slice(0, 8)
+  L.textContent += `${t}  ${String(m.cmd).padStart(3)}  ${(CMD_NAMES[m.cmd] ?? '').padEnd(24)} ${m.hex.slice(0, 96)}\n`
+  if (L.textContent.length > 20000) L.textContent = L.textContent.slice(-12000)
+  L.scrollTop = L.scrollHeight
+}
+function onMsg(m) {
+  if (m.status) {
+    connected = m.status === 'connected'
+    $('dot').classList.toggle('on', connected)
+    $('status').textContent = connected ? (BLE.tx ? 'connected · Bluetooth' : 'connected · USB') : navigator.bluetooth ? 'not connected' : 'not connected — plug in the pedal and quit Mooer Studio'
+    $('bt').hidden = !navigator.bluetooth || !!BLE.tx
+    if (connected) { send(17); refreshSlots(); for (let a = 1; a <= 150; a += 10) send(41, [a, a + 9]) }
+    return
+  }
+  if (m.bpm) { BPM = m.bpm; showBpm() }
+  if (m.tap) { $('tap').classList.add('hit'); setTimeout(() => $('tap').classList.remove('hit'), 80); return }
+  const b = Uint8Array.from(m.hex.match(/../g) ?? [], h => parseInt(h, 16))
+  log(m)
+  if ((m.cmd === 18 || m.cmd === 21) && b.length === 44) { globals = b; renderPresets() }
+  else if (m.cmd === 36 && b.length >= 51) {
+    slots[b[0]] = parseSlot(b)
+    if (sel < 0 && slots[b[0]].present) sel = b[0]
+    if (!busy()) render(); else { renderChain(); showBpm() }
+  }
+  else if (m.cmd === 42) { for (let i = 0; 2 + i * 16 + 16 <= b.length; i++) names[b[0] + i] = new TextDecoder().decode(b.slice(2 + i * 16, 18 + i * 16)).replace(/\0.*$/, '').trim(); renderPresets() }
+  else if (m.cmd === 48) { $('status').textContent = b[0] === 1 ? 'saved' : 'save failed'; const i = u16(globals, 0); send(41, [i, i]) }
+}
+
+// ---- actions ----
+// One preset-switch path for the header picker, bank arrows and A/B/C.
+function switchPreset(i) { if (!globals || !(i >= 1 && i <= 150)) return; const g = globals.slice(); setU16(g, 0, i); sel = -1; open = -1; slots = Array(10).fill(null); render(); send(19, g); refreshSoon() }   // blank the rack until the new preset's slots arrive
+$('preset').onchange = () => switchPreset(+$('preset').value)
+$('bankDn').onclick = () => globals && switchPreset(u16(globals, 0) - 3)
+$('bankUp').onclick = () => globals && switchPreset(u16(globals, 0) + 3)
+;[...$('abc').children].forEach((b, j) => b.onclick = () => { if (!globals) return; const cur = u16(globals, 0), i = cur - (cur - 1) % 3 + j; if (i !== cur) switchPreset(i) })
+$('save').onclick = () => {
+  if (!globals) return
+  const i = u16(globals, 0), name = names[i] && names[i] !== 'EMPTY' ? names[i] : 'Preset ' + presetLabel(i)
+  if (!confirm(`Overwrite preset ${presetLabel(i)} "${name}" on the pedal with the current sound?`)) return
+  const nb = new Uint8Array(16); nb.set(new TextEncoder().encode(name).slice(0, 16))
+  send(47, [i, ...nb])
+}
+
+// Tap tempo is computed in server.js (so the footswitch works with any number of tabs, or none). The button just adds a tap.
+const tap = () => BLE.tx ? bleTap() : fetch('/tap', { method:'POST', headers:{'content-type':'application/json'} })
+// BPM shown = what the pedal's first delay is actually set to, so it is right after a refresh and before any tap.
+let BPM = 75   // shown until a tap, or when no delay is tempo-synced (Sub-D OFF = free time, e.g. a slapback)
+function showBpm() {
+  const d = slots.find(s => s?.present && s.type === 7 && u16(s.bytes, 15))
+  $('bpm').textContent = (d ? Math.round(60000 / (u16(d.bytes, 13) / SUB_FACTOR[u16(d.bytes, 15)])) : BPM) + ' BPM'
+}
+new MutationObserver(() => $('bpm2').textContent = $('bpm').textContent).observe($('bpm'), { childList:true })   // LIVE's signal panel mirrors the bar
+$('tap').onclick = tap
+addEventListener('keydown', e => { if (e.code === 'Space' && !e.target.matches('select,input,button,summary,[role=slider]')) { e.preventDefault(); tap() } })
+
+// ---- signal view (LIVE) ----
+// The pedal's control protocol carries no level data, so this listens to an audio input: the pedal's own USB output when the
+// browser offers it (the true signal), otherwise the default microphone (the room). Never connected to the speakers.
+const SIG = { on:false, ctx:null, an:null, stream:null, read:null, buf:new Float32Array(2048), timer:0, t:0, lvl:-60, peak:-60, peakAt:0, env:.01 }
+const FLOOR = -60, REDUCE = matchMedia('(prefers-reduced-motion: reduce)')
+const sigRemember = on => { try { localStorage.setItem('ge100.signal', on ? '1' : '0') } catch {} }
+function sigShow(msg = '') {
+  $('scope').hidden = $('sigOff').hidden = !SIG.on; $('sigIdle').hidden = SIG.on
+  $('sigMsg').textContent = msg; if (!SIG.on) $('sigSrc').textContent = ''
+}
+async function sigStart() {
+  if (SIG.on || SIG.starting) return
+  SIG.starting = true; $('sigMsg').textContent = ''
+  try {
+    if (MOCK) { SIG.read = mockSignal; $('sigSrc').textContent = 'mock signal' }
+    else {
+      const md = navigator.mediaDevices
+      if (!md?.getUserMedia) throw { name:'NoApi' }
+      const audio = { echoCancellation:false, noiseSuppression:false, autoGainControl:false }, isPedal = l => /GE100/i.test(l)
+      let st = await md.getUserMedia({ audio })
+      if (!isPedal(st.getAudioTracks()[0]?.label ?? '')) {
+        const dev = (await md.enumerateDevices()).find(d => d.kind === 'audioinput' && isPedal(d.label))
+        const own = dev && await md.getUserMedia({ audio:{ ...audio, deviceId:{ exact:dev.deviceId } } }).catch(() => null)
+        if (own) { st.getTracks().forEach(t => t.stop()); st = own }
+      }
+      const tr = st.getAudioTracks()[0]
+      if (!tr) throw { name:'NotFoundError' }
+      tr.onended = () => sigStop('Audio input disconnected.', true)
+      SIG.stream = st; SIG.ctx = new AudioContext(); SIG.an = SIG.ctx.createAnalyser(); SIG.an.fftSize = SIG.buf.length; SIG.an.smoothingTimeConstant = 0
+      SIG.ctx.createMediaStreamSource(st).connect(SIG.an)                       // analyser only: nothing goes to ctx.destination
+      SIG.read = buf => SIG.an.getFloatTimeDomainData(buf)
+      $('sigSrc').textContent = isPedal(tr.label) ? 'pedal (USB)' : 'microphone (room)'
+    }
+    SIG.on = true; SIG.lvl = SIG.peak = FLOOR; SIG.env = .01
+    sigRemember(true); sigShow(); sigRun()
+  } catch (e) {
+    sigShow(e.name === 'NoApi' ? (isSecureContext ? 'Audio input is not available in this browser.' : 'Signal view needs a secure page (https or localhost); this address is neither.')
+      : e.name === 'NotAllowedError' || e.name === 'SecurityError' ? 'Microphone permission denied. Allow it for this site in the browser settings, then try again.'
+      : e.name === 'NotFoundError' || e.name === 'OverconstrainedError' ? 'No audio input device found.'
+      : 'Could not open the audio input: ' + (e.message || e.name))
+  }
+  SIG.starting = false
+}
+function sigStop(msg = '', keep) {
+  SIG.on = false; sigRun()
+  SIG.stream?.getTracks().forEach(t => { t.onended = null; t.stop() }); SIG.ctx?.close().catch(() => {})
+  SIG.stream = SIG.ctx = SIG.an = SIG.read = null
+  if (!keep) sigRemember(false)
+  sigShow(msg)
+}
+// Draw only while LIVE is on screen and the page is visible; otherwise the loop stops and the audio context is suspended.
+function sigRun() {
+  const want = SIG.on && document.body.dataset.screen === 'live' && !document.hidden
+  cancelAnimationFrame(SIG.timer); clearTimeout(SIG.timer); SIG.timer = 0
+  if (!want) { if (SIG.ctx?.state === 'running') SIG.ctx.suspend(); return }
+  if (SIG.ctx?.state === 'suspended') SIG.ctx.resume().catch(() => {})
+  SIG.t = performance.now(); sigFrame(SIG.t)
+}
+function sigFrame(now) {
+  const reduce = REDUCE.matches                                                  // reduced motion: level meter only, 4 times a second
+  SIG.timer = reduce ? setTimeout(() => sigFrame(performance.now()), 250) : requestAnimationFrame(sigFrame)
+  const dt = Math.min(.3, (now - SIG.t) / 1000), b = SIG.buf, c = $('scope'), g = c.getContext('2d'); SIG.t = now
+  SIG.read(b)
+  let pk = 0; for (let i = 0; i < b.length; i++) { const a = Math.abs(b[i]); if (a > pk) pk = a }
+  const db = Math.max(FLOOR, 20 * Math.log10(pk || 1e-9))
+  SIG.lvl = reduce ? db : Math.max(db, SIG.lvl - 45 * dt)                        // instant attack, 45 dB/s release
+  if (db >= SIG.peak) { SIG.peak = db; SIG.peakAt = now } else if (now - SIG.peakAt > 1200) SIG.peak = Math.max(db, SIG.peak - 30 * dt)
+  SIG.env = Math.max(pk, .01, SIG.env * Math.exp(-dt / .8))                      // slow envelope = the scope's vertical scale; .01 keeps hiss below -40 dBFS small
+  const r = devicePixelRatio || 1, W = Math.round(c.clientWidth * r), H = Math.round(c.clientHeight * r)
+  if (!W || !H) return
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H }
+  g.clearRect(0, 0, W, H)
+  const mh = Math.round(12 * r), top = H - mh, tw = Math.round(52 * r), mw = W - tw, mid = (top - 6 * r) / 2
+  if (!reduce) {
+    g.fillStyle = '#ffb42e30'; g.fillRect(0, Math.round(mid), W, Math.max(1, r / 2))
+    let s0 = 0; for (let i = 1; i < b.length / 2; i++) if (b[i - 1] < 0 && b[i] >= 0) { s0 = i; break }   // start on a rising zero crossing so the trace stands still
+    const n = b.length / 2, k = mid * .92 / SIG.env
+    g.beginPath(); for (let i = 0; i < n; i++) g.lineTo(i / (n - 1) * W, mid - b[s0 + i] * k)
+    g.strokeStyle = '#ffb42e'; g.lineWidth = 1.5 * r; g.lineJoin = 'round'; g.shadowColor = '#ff9a00'; g.shadowBlur = 4 * r; g.stroke(); g.shadowBlur = 0
+  }
+  const N = 30, sw = mw / N, x = v => (v - FLOOR) / -FLOOR, lit = Math.round(x(SIG.lvl) * N), hold = Math.min(N - 1, Math.floor(x(SIG.peak) * N))
+  for (let i = 0; i < N; i++) { g.fillStyle = i < lit ? (i >= N - 3 ? '#ff4a3a' : '#ffb42e') : i === hold && SIG.peak > FLOOR ? '#ffe0a0' : '#ffb42e26'; g.fillRect(Math.round(i * sw), top, Math.max(1, Math.round(sw - 2 * r)), mh) }
+  g.fillStyle = '#ffb42e'; g.font = `${12 * r}px ${getComputedStyle(c).fontFamily}`; g.textAlign = 'right'; g.textBaseline = 'middle'
+  g.fillText(SIG.peak <= FLOOR ? '– – dB' : Math.round(SIG.peak) + ' dB', W, top + mh / 2)
+}
+$('sigOn').onclick = sigStart
+$('sigOff').onclick = () => sigStop()
+document.addEventListener('visibilitychange', sigRun)
+addEventListener('pointerdown', () => { if (SIG.timer && SIG.ctx?.state === 'suspended') SIG.ctx.resume().catch(() => {}) })   // a context opened without a gesture waits for one
+// Remembered as enabled: start by itself only where no prompt and no gesture is needed; otherwise the button is there.
+try {
+  if (localStorage.getItem('ge100.signal') === '1') {
+    if (MOCK) sigStart()
+    else navigator.permissions?.query({ name:'microphone' }).then(p => { if (p.state === 'granted') sigStart() }).catch(() => {})
+  }
+} catch {}
+
+// ---- screens ----
+function go(screen) {
+  document.body.dataset.screen = screen
+  document.querySelectorAll('[data-go]').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === screen))
+  try { localStorage.setItem('ge100.screen', screen) } catch {}
+  sigRun()
+}
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go))
+try { if (localStorage.getItem('ge100.screen') === 'live') go('live') } catch {}
+
+MEASURED = {"REV": {"0": {"Decay": {"unit": "s", "pts": [[0, 0.87], [20, 0.97], [40, 0.96], [60, 1.09], [80, 1.28], [100, 1.45]]}}, "1": {"Decay": {"unit": "s", "pts": [[0, 1.63], [20, 1.89], [40, 2.25], [60, 2.75], [80, 3.77], [100, 5.54]]}}, "2": {"Decay": {"unit": "s", "pts": [[0, 1.65], [20, 2.03], [40, 2.52], [60, 3.04], [80, 4.57], [100, 6.91]]}}, "3": {"Decay": {"unit": "s", "pts": [[0, 1.17], [20, 1.35], [40, 1.6], [60, 2.02], [80, 2.42], [100, 3.43]]}}, "4": {"Decay": {"unit": "s", "pts": [[0, 1.28], [20, 1.38], [40, 1.76], [60, 2.1], [80, 2.62], [100, 3.56]]}}, "5": {"Decay": {"unit": "s", "pts": [[0, 1.76], [20, 2.05], [40, 2.51], [60, 3.35], [80, 4.97], [100, 8.61]]}}, "6": {"Decay": {"unit": "s", "pts": [[0, 1.58], [20, 1.73], [40, 1.99], [60, 2.18], [80, 2.78], [100, 3.59]]}}, "8": {"Decay": {"unit": "s", "pts": [[0, 1.61], [20, 1.87], [40, 2.2], [60, 2.62], [80, 3.58], [100, 5.19]]}}}, "MOD": {"0": {"Rate": {"unit": "Hz", "pts": [[0, 0.34], [50, 4.4], [100, 8.45]]}}, "2": {"Rate": {"unit": "Hz", "pts": [[0, 0.31], [50, 4.36], [100, 8.41]]}}, "4": {"Rate": {"unit": "Hz", "pts": [[0, 0.13], [50, 2.19], [100, 4.25]]}}, "5": {"Rate": {"unit": "Hz", "pts": [[0, 0.7], [50, 8.8], [100, 16.89]]}}, "6": {"Rate": {"unit": "Hz", "pts": [[0, 0.56], [50, 8.78], [100, 17.0]]}}, "7": {"Rate": {"unit": "Hz", "pts": [[0, 0.24], [50, 4.38], [100, 8.53]]}}, "10": {"Rate": {"unit": "Hz", "pts": [[0, 0.29], [50, 2.78], [100, 5.28]]}}, "15": {"Rate": {"unit": "Hz", "pts": [[0, 0.31], [50, 4.39], [100, 8.47]]}}, "16": {"Rate": {"unit": "Hz", "pts": [[0, 0.31], [50, 4.39], [100, 8.48]]}}, "19": {"Rate": {"unit": "Hz", "pts": [[0, 0.08], [50, 1.65], [100, 3.22]]}}, "20": {"Rate": {"unit": "Hz", "pts": [[0, 0.11], [50, 1.66], [100, 3.2]]}}, "24": {"Speed": {"unit": "Hz", "pts": [[0, 0.54], [50, 8.58], [100, 16.62]]}}}, "FX": {"2": {"Rate": {"unit": "Hz", "pts": [[0, 0.1], [50, 3.95], [100, 7.81]]}}, "3": {"Rate": {"unit": "Hz", "pts": [[0, 0.27], [50, 5.18], [100, 10.09]]}}, "4": {"Rate": {"unit": "Hz", "pts": [[0, 0.07], [50, 5.08], [100, 10.08]]}}}}
+Promise.resolve({"types":[{"type":"FX","effects":[{"name":"CRY WAH","ref":"Cry Baby Wah","params":[{"name":"Q","label":"G_FX_Q","min":0,"max":100,"step":1},{"name":"Position","label":"G_FX_POSITION","min":0,"max":100,"step":1},{"name":"Peak","label":"G_FX_PEAK","min":0,"max":100,"step":1},{"name":"Level","label":"G_FX_LEVEL","min":0,"max":100,"step":1}]},{"name":"535 WAH","ref":"535 Wah","params":[{"name":"Q","label":"G_FX_Q","min":0,"max":100,"step":1},{"name":"Position","label":"G_FX_POSITION","min":0,"max":100,"step":1},{"name":"Peak","label":"G_FX_PEAK","min":0,"max":100,"step":1},{"name":"Level","label":"G_FX_LEVEL","min":0,"max":100,"step":1}]},{"name":"AUTO WAH","ref":"Auto Wah","params":[{"name":"Rate","label":"G_FX_RATE","min":0,"max":100,"step":1,"kind":"knob"},{"name":"Range","label":"G_FX_RANGE","min":0,"max":100,"step":1,"kind":"knob"},{"name":"Peak","label":"G_FX_PEAK","min":0,"max":100,"step":1,"kind":"knob"},{"name":"Level","label":"G_FX_LEVEL","min":0,"max":100,"step":1,"kind":"knob"}]},{"name":"TALK WAH AH","ref":"Talk Wah AH","params":[{"name":"Rate","label":"G_FX_RATE","min":0,"max":100,"step":1},{"name":"Range","label":"G_FX_RANGE","min":0,"max":100,"step":1},{"name":"Peak","label":"G_FX_PEAK","min":0,"max":100,"step":1},{"name":"Level","label":"G_FX_LEVEL","min":0,"max":100,"step":1}]},{"name":"TALK WAH OH","ref":"Talk Wah OH","params":[{"name":"Rate","label":"G_FX_RATE","min":0,"max":100,"step":1},{"name":"Range","label":"G_FX_RANGE","min":0,"max":100,"step":1},{"name":"Peak","label":"G_FX_PEAK","min":0,"max":100,"step":1},{"name":"Level","label":"G_FX_LEVEL","min":0,"max":100,"step":1}]},{"name":"TOUCH WAH","ref":"Touch Wah","params":[{"name":"Attack","label":"G_FX_ATTACK","min":0,"max":100,"step":1},{"name":"Sens","label":"G_FX_SENS","min":0,"max":100,"step":1},{"name":"Peak","label":"G_FX_PEAK","min":0,"max":100,"step":1},{"name":"Level","label":"G_FX_LEVEL","min":0,"max":100,"step":1}]},{"name":"YELLOW COMP","ref":"Yellow Comp","params":[{"name":"Attack","label":"G_FX_ATTACK","min":0,"max":100,"step":1},{"name":"Thres","label":"G_FX_THRES","min":0,"max":100,"step":1},{"name":"Ratio","label":"G_FX_RATIO","min":0,"max":100,"step":1},{"name":"Level","label":"G_FX_LEVEL","min":0,"max":100,"step":1}]},{"name":"BLUE COMP","ref":"Blue Comp","params":[{"name":"Attack","label":"G_FX_ATTACK","min":0,"max":100,"step":1},{"name":"Thres","label":"G_FX_THRES","min":0,"max":100,"step":1},{"name":"Ratio","label":"G_FX_RATIO","min":0,"max":100,"step":1},{"name":"Level","label":"G_FX_LEVEL","min":0,"max":100,"step":1}]},{"name":"S-COMP","ref":"S-Comp","params":[{"name":"Sens","label":"G_FX_SENS","min":0,"max":100,"step":1},{"name":"Level","label":"G_FX_LEVEL","min":0,"max":100,"step":1}]},{"name":"RED COMP","ref":"Red Comp","params":[{"name":"Sens","label":"G_FX_SENS","min":0,"max":100,"step":1},{"name":"Level","label":"G_FX_LEVEL","min":0,"max":100,"step":1}]},{"name":"BOOST COMP","ref":"Boost Comp","params":[{"name":"Comp","label":"G_FX_COMP","min":0,"max":100,"step":1},{"name":"Low","label":"G_FX_LOW","min":-8,"max":8,"step":1,"unit":"dB","kind":"db"},{"name":"High","label":"G_FX_HIGH","min":-8,"max":8,"step":1,"unit":"dB","kind":"db"},{"name":"GAIN","label":"G_FX_GAIN","min":0,"max":100,"step":1},{"name":"Level","label":"G_FX_LEVEL","min":0,"max":100,"step":1}]},{"name":"DELUXE COMP","ref":"Deluxe Comp","params":[{"name":"Attack","label":"G_FX_ATTACK","min":0,"max":100,"step":1},{"name":"RELEASE","label":"G_FX_RELEASE","min":0,"max":100,"step":1},{"name":"Thres","label":"G_FX_THRES","min":0,"max":100,"step":1},{"name":"Ratio","label":"G_FX_RATIO","min":0,"max":100,"step":1},{"name":"MIX","label":"G_FX_MIX","min":0,"max":100,"step":1},{"name":"Level","label":"G_FX_LEVEL","min":0,"max":100,"step":1}]},{"name":"BLOOD COMP","ref":"Blood Comp","params":[{"name":"SUSTAIN","label":"G_FX_SUSTAIN","min":0,"max":100,"step":1},{"name":"MIX","label":"G_FX_BLEND","min":0,"max":100,"step":1},{"name":"Level","label":"G_FX_LEVEL","min":0,"max":100,"step":1}]},{"name":"LIMIT","ref":"Limit","params":[{"name":"Thres","label":"G_FX_THRES","min":0,"max":100,"step":1},{"name":"Level","label":"G_FX_LEVEL","min":0,"max":100,"step":1}]},{"name":"INTEL REDUCER","ref":"Intel Reducer","params":[{"name":"Thres","label":"G_FX_THRES","min":0,"max":100,"step":1},{"name":"DEPTH","label":"G_FX_DEPTH","min":0,"max":100,"step":1},{"name":"Level","label":"G_FX_LEVEL","min":0,"max":100,"step":1}]}]},{"type":"DS","effects":[{"name":"TUBE DR","ref":"Tube Driver","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"808","ref":"TS808","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"PURE BOOST","ref":"Pure Boost","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"FLEX BOOST","ref":"Flex Boost","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"OD250","ref":"OD250","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"D-DRIVE","ref":"D-Drive","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"BLACK RAT","ref":"Black Rat","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"GREY FAZE","ref":"Grey Faze","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"MUFFY","ref":"Muffy","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"FUZZ DEPARTMENT","ref":"Fuzz Department","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"MTL ZONE","ref":"Metal Zone","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"MTL MASTER","ref":"Metal Master","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"OBSESSIVE DIST","ref":"Obsessive Dist","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"JIMMY OD","ref":"Jimmy OD","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"FULL DRV","ref":"Full Drive","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"SHRED","ref":"Shred","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"BEEBEE PRE","ref":"BB Pre","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"BEEBEE +","ref":"BB Plus","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"RIET","ref":"Riet","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"TIGHT DS","ref":"Tight DS","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"FULL DS","ref":"Full DS","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"GOLD CLON","ref":"Gold Clon","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"VX TUBE OD","ref":"VX Tube OD","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"TIGHT METAL","ref":"Tight Metal","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"THE JUICER","ref":"The Juicer","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"RUMBLE DRIVE","ref":"Rumble Drive","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"SOLO","ref":"Solo","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"BLUES MOOD","ref":"Blues Mood","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"BLUES CRAB","ref":"Blues Crab","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"HUSTLE DRIVE","ref":"Hustle Drive","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"BLADE","ref":"Blade","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"ROD881","ref":"ROD881","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"RED AT","ref":"Red AT","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"ODR 1","ref":"ODR 1","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"BE OD","ref":"BE OD","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"EMPTY","ref":"EMPTY","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"EMPTY","ref":"EMPTY","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"EMPTY","ref":"EMPTY","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"EMPTY","ref":"EMPTY","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"EMPTY","ref":"EMPTY","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"EMPTY","ref":"EMPTY","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"EMPTY","ref":"EMPTY","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"EMPTY","ref":"EMPTY","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"EMPTY","ref":"EMPTY","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"EMPTY","ref":"EMPTY","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]},{"name":"EMPTY","ref":"EMPTY","params":[{"name":"Volume","label":"G_DS_VOLUME","min":0,"max":100,"step":0.1},{"name":"Tone","label":"G_DS_TONE","min":0,"max":100,"step":0.1},{"name":"Gain","label":"G_DS_GAIN","min":0,"max":100,"step":0.1}]}]},{"type":"AMP","effects":[{"name":"Amp","ref":"IR","params":[{"name":"Type","label":"P_AMP_TYPE","min":0,"max":84,"step":1,"hidden":true},{"name":"GAIN","label":"P_AMP_GAIN","min":0,"max":10,"step":0.1},{"name":"BASS","label":"P_AMP_BASS","min":0,"max":10,"step":0.1},{"name":"MID","label":"P_AMP_MIDDLE","min":0,"max":10,"step":0.1},{"name":"TREBLE","label":"P_AMP_TREBLE","min":0,"max":10,"step":0.1},{"name":"PRES","label":"P_AMP_PRESENCE","min":0,"max":10,"step":0.1},{"name":"MST","label":"P_AMP_VOLUME","min":0,"max":10,"step":0.1}]}]},{"type":"CAB","effects":[{"name":"Cab","ref":"","params":[{"name":"Type","label":"P_CAB_TYPE","min":0,"max":82,"step":1,"hidden":true},{"name":"LOW CUT","label":"P_CAB_LOW_CUT","min":0,"max":781,"step":1,"unit":"Hz","kind":"hz"},{"name":"HIGH CUT","label":"P_CAB_HIGH_CUT","min":0,"max":19001,"step":1,"unit":"Hz","kind":"hz"},{"name":"ROOM","label":"P_CAB_EARLY_REFLECTION","min":0,"max":100,"step":1}]}]},{"type":"NS","effects":[{"name":"NOISE KILLER","ref":"NOISE KILLER","params":[{"name":"THRES","label":"NS_THRES","min":0,"max":1,"step":0.01}]},{"name":"INTEL REDUCER","ref":"INTEL REDUCER","params":[{"name":"SENS","label":"NS_SENS","min":0,"max":1,"step":0.01}]},{"name":"NOISE GATE","ref":"NOISE GATE","params":[{"name":"ATTACK","label":"NS_ATTACK","min":0,"max":1,"step":0.01},{"name":"RELEASE","label":"NS_RELEASE","min":0,"max":1,"step":0.01},{"name":"THRES","label":"NS_THRES","min":0,"max":1,"step":0.01}]}]},{"type":"EQ","effects":[{"name":"3-Band EQ","ref":"选自GE1000","params":[{"name":"Low","label":"G_EQ_LOW","min":-16,"max":16,"step":0.1,"unit":"dB","kind":"db"},{"name":"Mid","label":"G_EQ_MID","min":-16,"max":16,"step":0.1,"unit":"dB","kind":"db"},{"name":"High","label":"G_EQ_HIGH","min":-16,"max":16,"step":0.1,"unit":"dB","kind":"db"}]},{"name":"Mooer G","ref":"","params":[{"name":"100Hz","label":"G_EQ_100HZ","min":-16,"max":16,"step":0.1,"unit":"dB","kind":"db"},{"name":"250Hz","label":"G_EQ_250HZ","min":-16,"max":16,"step":0.1,"unit":"dB","kind":"db"},{"name":"630Hz","label":"G_EQ_630HZ","min":-16,"max":16,"step":0.1,"unit":"dB","kind":"db"},{"name":"1.6kHz","label":"G_EQ_1_6KHZ_ALT","min":-16,"max":16,"step":0.1,"unit":"dB","kind":"db"},{"name":"4kHz","label":"G_EQ_4KHZ","min":-16,"max":16,"step":0.1,"unit":"dB","kind":"db"}]},{"name":"Mooer HM","ref":"","params":[{"name":"80Hz","label":"G_EQ_80HZ","min":-16,"max":16,"step":0.1,"unit":"dB","kind":"db"},{"name":"240Hz","label":"G_EQ_240HZ","min":-16,"max":16,"step":0.1,"unit":"dB","kind":"db"},{"name":"750Hz","label":"G_EQ_750HZ","min":-16,"max":16,"step":0.1,"unit":"dB","kind":"db"},{"name":"2.2KHz","label":"G_EQ_2_2KHZ","min":-16,"max":16,"step":0.1,"unit":"dB","kind":"db"},{"name":"6.6KHz","label":"G_EQ_6_6KHZ","min":-16,"max":16,"step":0.1,"unit":"dB","kind":"db"}]},{"name":"Mooer G-6","ref":"","params":[{"name":"100Hz","label":"G_EQ_100HZ","min":-16,"max":16,"step":0.1,"unit":"dB","kind":"db"},{"name":"200Hz","label":"G_EQ_200HZ","min":-16,"max":16,"step":0.1,"unit":"dB","kind":"db"},{"name":"400Hz","label":"G_EQ_400HZ","min":-16,"max":16,"step":0.1,"unit":"dB","kind":"db"},{"name":"800Hz","label":"G_EQ_800HZ","min":-16,"max":16,"step":0.1,"unit":"dB","kind":"db"},{"name":"1.6KHz","label":"G_EQ_1_6KHZ","min":-16,"max":16,"step":0.1,"unit":"dB","kind":"db"},{"name":"3.2KHz","label":"G_EQ_3_2KHZ","min":-16,"max":16,"step":0.1,"unit":"dB","kind":"db"}]},{"name":"Mooer B","ref":"选自GE1000","params":[{"name":"62.5Hz","label":"G_EQ_62_5HZ","min":-16,"max":16,"step":0.1,"unit":"dB","kind":"db"},{"name":"125Hz","label":"G_EQ_125HZ","min":-16,"max":16,"step":0.1,"unit":"dB","kind":"db"},{"name":"500Hz","label":"G_EQ_500HZ","min":-16,"max":16,"step":0.1,"unit":"dB","kind":"db"},{"name":"1kHz","label":"G_EQ_1KHZ","min":-16,"max":16,"step":0.1,"unit":"dB","kind":"db"},{"name":"4kHz","label":"G_EQ_4KHZ","min":-16,"max":16,"step":0.1,"unit":"dB","kind":"db"}]},{"name":"Custom EQ","ref":"","params":[{"name":"Gain 1","label":"G_EQ_GAIN_1","min":-16,"max":16,"step":0.1,"unit":"dB","kind":"db"},{"name":"Freq 1","label":"G_EQ_FREQ_1","min":0,"max":18000,"step":1,"unit":"Hz","kind":"hz"},{"name":"Gain 2","label":"G_EQ_GAIN_2","min":-16,"max":16,"step":0.1,"unit":"dB","kind":"db"},{"name":"Freq 2","label":"G_EQ_FREQ_2","min":0,"max":18000,"step":1,"unit":"Hz","kind":"hz"},{"name":"Gain 3","label":"G_EQ_GAIN_3","min":-16,"max":16,"step":0.1,"unit":"dB","kind":"db"},{"name":"Freq 3","label":"G_EQ_FREQ_3","min":0,"max":18000,"step":1,"unit":"Hz","kind":"hz"}]}]},{"type":"MOD","effects":[{"name":"PHASER","ref":"MXR® Phase 90","params":[{"name":"Rate","label":"G_MOD_RATE","min":0,"max":10,"step":0.1},{"name":"Level","label":"G_MOD_LEVEL","min":0,"max":10,"step":0.1},{"name":"Depth","label":"G_MOD_DEPTH","min":0,"max":10,"step":0.1}]},{"name":"STEP PHASER","ref":"Step Phaser","params":[{"name":"Rate","label":"G_MOD_RATE","min":0,"max":10,"step":0.1},{"name":"Level","label":"G_MOD_LEVEL","min":0,"max":10,"step":0.1},{"name":"Depth","label":"G_MOD_DEPTH","min":0,"max":10,"step":0.1}]},{"name":"FAT PHASER","ref":"Fat Phaser","params":[{"name":"Rate","label":"G_MOD_RATE","min":0,"max":10,"step":0.1},{"name":"Level","label":"G_MOD_LEVEL","min":0,"max":10,"step":0.1},{"name":"Depth","label":"G_MOD_DEPTH","min":0,"max":10,"step":0.1}]},{"name":"FLANGER","ref":"MXR® 117 Flanger","params":[{"name":"Rate","label":"G_MOD_RATE","min":0,"max":10,"step":0.1},{"name":"Mix","label":"G_MOD_MIX","min":0,"max":10,"step":0.1},{"name":"Feedback","label":"G_MOD_FEEDBACK","min":0,"max":10,"step":0.1}]},{"name":"JET FLANGER","ref":"Jet Flanger","params":[{"name":"Rate","label":"G_MOD_RATE","min":0,"max":10,"step":0.1},{"name":"Mix","label":"G_MOD_MIX","min":0,"max":10,"step":0.1},{"name":"Feedback","label":"G_MOD_FEEDBACK","min":0,"max":10,"step":0.1}]},{"name":"TREMOLO","ref":"Tremolo","params":[{"name":"Rate","label":"G_MOD_RATE","min":0,"max":10,"step":0.1},{"name":"Mix","label":"G_MOD_MIX","min":0,"max":10,"step":0.1},{"name":"Tone","label":"G_MOD_TONE","min":0,"max":10,"step":0.1}]},{"name":"STUTTER","ref":"Stutter","params":[{"name":"Rate","label":"G_MOD_RATE","min":0,"max":10,"step":0.1},{"name":"Mix","label":"G_MOD_MIX","min":0,"max":10,"step":0.1},{"name":"Tone","label":"G_MOD_TONE","min":0,"max":10,"step":0.1}]},{"name":"VIBRATO","ref":"Vibrato","params":[{"name":"Rate","label":"G_MOD_RATE","min":0,"max":10,"step":0.1},{"name":"Depth","label":"G_MOD_DEPTH","min":0,"max":10,"step":0.1},{"name":"Tone","label":"G_MOD_TONE","min":0,"max":10,"step":0.1}]},{"name":"PITCH SHIFT","ref":"Pitch Shifter","params":[{"name":"Pitch","label":"G_MOD_PITCH","min":-12,"max":12,"step":0.1,"kind":"pitch"},{"name":"Mix","label":"G_MOD_MIX","min":0,"max":10,"step":0.1},{"name":"Tone","label":"G_MOD_TONE","min":0,"max":10,"step":0.1}]},{"name":"DETUNE","ref":"Detune","params":[{"name":"Pitch","label":"G_MOD_PITCH","min":-20,"max":20,"step":0.1,"kind":"pitch"},{"name":"Mix","label":"G_MOD_MIX","min":0,"max":10,"step":0.1},{"name":"Tone","label":"G_MOD_TONE","min":0,"max":10,"step":0.1}]},{"name":"ROTARY","ref":"Rotary Speaker","params":[{"name":"Rate","label":"G_MOD_RATE","min":0,"max":10,"step":0.1},{"name":"Mix","label":"G_MOD_MIX","min":0,"max":10,"step":0.1},{"name":"Tone","label":"G_MOD_TONE","min":0,"max":10,"step":0.1}]},{"name":"ANA CHORUS","ref":"Analog Chorus","params":[{"name":"Rate","label":"G_MOD_RATE","min":0,"max":10,"step":0.1},{"name":"Mix","label":"G_MOD_MIX","min":0,"max":10,"step":0.1},{"name":"Tone","label":"G_MOD_TONE","min":0,"max":10,"step":0.1},{"name":"Depth","label":"G_MOD_DEPTH","min":0,"max":10,"step":0.1}]},{"name":"TRI-CHORUS","ref":"Tri-Chorus","params":[{"name":"Rate","label":"G_MOD_RATE","min":0,"max":10,"step":0.1},{"name":"Mix","label":"G_MOD_MIX","min":0,"max":10,"step":0.1},{"name":"Tone","label":"G_MOD_TONE","min":0,"max":10,"step":0.1},{"name":"Depth","label":"G_MOD_DEPTH","min":0,"max":10,"step":0.1}]},{"name":"RING MOD","ref":"Ring Modulator","params":[{"name":"Rate","label":"G_MOD_RATE","min":0,"max":10,"step":0.1},{"name":"Mix","label":"G_MOD_MIX","min":0,"max":10,"step":0.1},{"name":"Tone","label":"G_MOD_TONE","min":0,"max":10,"step":0.1}]},{"name":"Q-FILTER","ref":"Q Filter","params":[{"name":"Rate","label":"G_MOD_RATE","min":0,"max":10,"step":0.1},{"name":"Mix","label":"G_MOD_MIX","min":0,"max":10,"step":0.1},{"name":"Q","label":"G_MOD_Q","min":0,"max":10,"step":0.1}]},{"name":"HIGH PASS","ref":"High Pass Filter","params":[{"name":"Rate","label":"G_MOD_RATE","min":0,"max":10,"step":0.1},{"name":"Mix","label":"G_MOD_MIX","min":0,"max":10,"step":0.1},{"name":"Range","label":"G_MOD_RANGE","min":0,"max":10,"step":0.1}]},{"name":"LOW PASS","ref":"Low Pass Filter","params":[{"name":"Rate","label":"G_MOD_RATE","min":0,"max":10,"step":0.1},{"name":"Mix","label":"G_MOD_MIX","min":0,"max":10,"step":0.1},{"name":"Range","label":"G_MOD_RANGE","min":0,"max":10,"step":0.1}]},{"name":"SLOW GEAR","ref":"Slow Gear","params":[{"name":"Rise","label":"G_MOD_RISE","min":0,"max":10,"step":0.1},{"name":"Level","label":"G_MOD_LEVEL","min":0,"max":10,"step":0.1}]},{"name":"LOFI","ref":"Lo-Fi","params":[{"name":"Sample","label":"G_MOD_SAMPLE","min":0,"max":10,"step":0.1},{"name":"Mix","label":"G_MOD_MIX","min":0,"max":10,"step":0.1},{"name":"Bit","label":"G_MOD_BIT","min":0,"max":10,"step":0.1}]},{"name":"DUAL PHASER","ref":"Dual Phaser","params":[{"name":"Rate","label":"G_MOD_RATE","min":0,"max":10,"step":0.1},{"name":"Level","label":"G_MOD_LEVEL","min":0,"max":10,"step":0.1},{"name":"Depth","label":"G_MOD_DEPTH","min":0,"max":10,"step":0.1}]},{"name":"MODERN PHASER","ref":"Modern Phaser","params":[{"name":"Rate","label":"G_MOD_RATE","min":0,"max":10,"step":0.1},{"name":"Level","label":"G_MOD_LEVEL","min":0,"max":10,"step":0.1},{"name":"Depth","label":"G_MOD_DEPTH","min":0,"max":10,"step":0.1}]},{"name":"FLANGER PRO","ref":"Flanger Pro","params":[{"name":"Rate","label":"G_MOD_RATE","min":0,"max":10,"step":0.1},{"name":"Mix","label":"G_MOD_MIX","min":0,"max":10,"step":0.1},{"name":"Feedback","label":"G_MOD_FEEDBACK","min":0,"max":10,"step":0.1},{"name":"Delay","label":"G_MOD_DELAY","min":0,"max":10,"step":0.1}]},{"name":"MODERN FLANGER","ref":"Modern Flanger","params":[{"name":"Rate","label":"G_MOD_RATE","min":0,"max":10,"step":0.1},{"name":"Feedback","label":"G_MOD_FEEDBACK","min":0,"max":10,"step":0.1},{"name":"Delay","label":"G_MOD_DELAY","min":0,"max":10,"step":0.1},{"name":"Tone","label":"G_MOD_TONE","min":0,"max":10,"step":0.1},{"name":"Mix","label":"G_MOD_MIX","min":0,"max":10,"step":0.1}]},{"name":"MODERN ROTARY","ref":"Modern Rotary","params":[{"name":"Rate","label":"G_MOD_RATE","min":0,"max":10,"step":0.1},{"name":"Mix","label":"G_MOD_MIX","min":0,"max":10,"step":0.1},{"name":"Tone","label":"G_MOD_TONE","min":0,"max":10,"step":0.1}]},{"name":"OPTICAL TREMOLO","ref":"Optical Tremolo","params":[{"name":"Speed","label":"G_MOD_SPEED","min":0,"max":10,"step":0.1},{"name":"Intensity","label":"G_MOD_INTENSITY","min":0,"max":10,"step":0.1},{"name":"Tone","label":"G_MOD_TONE","min":0,"max":10,"step":0.1}]},{"name":"OCTAVE","ref":"Octave","params":[{"name":"Sub","label":"G_MOD_SUB","min":0,"max":10,"step":0.1},{"name":"Sub Tone","label":"G_MOD_SUB_TONE","min":0,"max":10,"step":0.1},{"name":"Upper","label":"G_MOD_UPPER","min":0,"max":10,"step":0.1},{"name":"Upper Tone","label":"G_MOD_UPPER_TONE","min":0,"max":10,"step":0.1},{"name":"Dry","label":"G_MOD_DRY","min":0,"max":10,"step":0.1}]},{"name":"PANNER","ref":"Panner","params":[{"name":"Rate","label":"G_MOD_RATE","min":0,"max":10,"step":0.1},{"name":"Tone","label":"G_MOD_TONE","min":0,"max":10,"step":0.1},{"name":"Depth","label":"G_MOD_DEPTH","min":0,"max":10,"step":0.1},{"name":"Duty","label":"G_MOD_DUTY","min":0,"max":10,"step":0.1}]}]},{"type":"DLY","effects":[{"name":"DIGITAL","ref":"Digital Delay","params":[{"name":"Level","label":"G_DELAY_LEVEL","min":0,"max":100,"step":0.1},{"name":"Feedback","label":"G_DELAY_FEEDBACK","min":0,"max":100,"step":0.1},{"name":"Time","label":"G_DELAY_TIME","min":40,"max":2500,"step":1,"unit":"ms","kind":"time"},{"name":"Sub-D","label":"G_DELAY_SUB_D","min":0,"max":9,"step":1,"kind":"sub"}]},{"name":"ANALOG","ref":"Analog Delay","params":[{"name":"Level","label":"G_DELAY_LEVEL","min":0,"max":100,"step":0.1},{"name":"Feedback","label":"G_DELAY_FEEDBACK","min":0,"max":100,"step":0.1},{"name":"Time","label":"G_DELAY_TIME","min":40,"max":2500,"step":1,"unit":"ms","kind":"time"},{"name":"Sub-D","label":"G_DELAY_SUB_D","min":0,"max":9,"step":1,"kind":"sub"}]},{"name":"REAL","ref":"Real Delay","params":[{"name":"Level","label":"G_DELAY_LEVEL","min":0,"max":100,"step":0.1},{"name":"Feedback","label":"G_DELAY_FEEDBACK","min":0,"max":100,"step":0.1},{"name":"Time","label":"G_DELAY_TIME","min":40,"max":2500,"step":1,"kind":"time"},{"name":"Sub-D","label":"G_DELAY_SUB_D","min":0,"max":9,"step":1,"kind":"sub"}]},{"name":"TAPE","ref":"Tape Delay","params":[{"name":"Level","label":"G_DELAY_LEVEL","min":0,"max":100,"step":0.1},{"name":"Feedback","label":"G_DELAY_FEEDBACK","min":0,"max":100,"step":0.1},{"name":"Time","label":"G_DELAY_TIME","min":40,"max":2500,"step":1,"unit":"ms","kind":"time"},{"name":"Sub-D","label":"G_DELAY_SUB_D","min":0,"max":9,"step":1,"kind":"sub"}]},{"name":"MOD","ref":"Mod Delay","params":[{"name":"Level","label":"G_DELAY_LEVEL","min":0,"max":100,"step":0.1},{"name":"Feedback","label":"G_DELAY_FEEDBACK","min":0,"max":100,"step":0.1},{"name":"Time","label":"G_DELAY_TIME","min":40,"max":2500,"step":1,"kind":"time"},{"name":"Sub-D","label":"G_DELAY_SUB_D","min":0,"max":9,"step":1,"kind":"sub"}]},{"name":"REVERSE","ref":"Reverse Delay","params":[{"name":"Level","label":"G_DELAY_LEVEL","min":0,"max":100,"step":0.1},{"name":"Feedback","label":"G_DELAY_FEEDBACK","min":0,"max":100,"step":0.1},{"name":"Time","label":"G_DELAY_TIME","min":40,"max":2500,"step":1,"unit":"ms","kind":"time"},{"name":"Sub-D","label":"G_DELAY_SUB_D","min":0,"max":9,"step":1,"kind":"sub"}]},{"name":"PINGPONG","ref":"PingPong Delay","params":[{"name":"Level","label":"G_DELAY_LEVEL","min":0,"max":100,"step":0.1},{"name":"Feedback","label":"G_DELAY_FEEDBACK","min":0,"max":100,"step":0.1},{"name":"Time","label":"G_DELAY_TIME","min":40,"max":2500,"step":1,"unit":"ms","kind":"time"},{"name":"Sub-D","label":"G_DELAY_SUB_D","min":0,"max":9,"step":1,"kind":"sub"}]},{"name":"DYNAMIC","ref":"Dynamic Delay","params":[{"name":"Level","label":"G_DELAY_LEVEL","min":0,"max":100,"step":0.1},{"name":"Feedback","label":"G_DELAY_FEEDBACK","min":0,"max":100,"step":0.1},{"name":"Time","label":"G_DELAY_TIME","min":40,"max":2500,"step":1,"unit":"ms","kind":"time"},{"name":"Sub-D","label":"G_DELAY_SUB_D","min":0,"max":9,"step":1,"kind":"sub"},{"name":"Thres","label":"G_DELAY_THRES","min":0,"max":100,"step":0.1}]},{"name":"DUAL DELAY","ref":"Dual Delay","params":[{"name":"Level","label":"G_DELAY_LEVEL","min":0,"max":100,"step":0.1},{"name":"Feedback","label":"G_DELAY_FEEDBACK","min":0,"max":100,"step":0.1},{"name":"Time A","label":"G_DELAY_TIME_A","min":40,"max":2500,"step":1,"kind":"time"},{"name":"Sub A","label":"G_DELAY_SUB_A","min":0,"max":9,"step":1,"kind":"sub"},{"name":"Time B","label":"G_DELAY_TIME_B","min":40,"max":2500,"step":1,"kind":"time"},{"name":"Sub B","label":"G_DELAY_SUB_B","min":0,"max":9,"step":1,"kind":"sub"}]},{"name":"SWEEP","ref":"Sweep Delay","params":[{"name":"Level","label":"G_DELAY_LEVEL","min":0,"max":100,"step":0.1},{"name":"Feedback","label":"G_DELAY_FEEDBACK","min":0,"max":100,"step":0.1},{"name":"Time","label":"G_DELAY_TIME","min":40,"max":2500,"step":1,"unit":"ms","kind":"time"},{"name":"Sub-D","label":"G_DELAY_SUB_D","min":0,"max":9,"step":1,"kind":"sub"},{"name":"Rate","label":"G_DELAY_RATE","min":0,"max":100,"step":0.1},{"name":"Range","label":"G_DELAY_RANGE","min":300,"max":4000,"step":0.1,"kind":"range"}]},{"name":"VINTAGE","ref":"Vintage Delay","params":[{"name":"Level","label":"G_DELAY_LEVEL","min":0,"max":100,"step":0.1},{"name":"Feedback","label":"G_DELAY_FEEDBACK","min":0,"max":100,"step":0.1},{"name":"Time","label":"G_DELAY_TIME","min":40,"max":2500,"step":1,"unit":"ms","kind":"time"},{"name":"Sub-D","label":"G_DELAY_SUB_D","min":0,"max":9,"step":1,"kind":"sub"},{"name":"Bit","label":"G_DELAY_BIT","min":0,"max":100,"step":0.1},{"name":"S-Rate","label":"G_DELAY_S_RATE","min":0,"max":100,"step":0.1}]},{"name":"GALAXY","ref":"Galaxy Delay","params":[{"name":"Level","label":"G_DELAY_LEVEL","min":0,"max":100,"step":0.1},{"name":"Feedback","label":"G_DELAY_FEEDBACK","min":0,"max":100,"step":0.1},{"name":"Time","label":"G_DELAY_TIME","min":40,"max":2500,"step":1,"unit":"ms","kind":"time"},{"name":"Sub-D","label":"G_DELAY_SUB_D","min":0,"max":9,"step":1,"kind":"sub"},{"name":"Mod Rate","label":"G_DELAY_MOD_RATE","min":0,"max":100,"step":0.1},{"name":"Mod Depth","label":"G_DELAY_MOD_DEPTH","min":0,"max":100,"step":0.1}]}]},{"type":"REV","effects":[{"name":"ROOM","ref":"Room Reverb","params":[{"name":"Pre Delay","label":"G_REVERB_PRE_DELAY","min":0,"max":500,"step":1,"unit":"ms","kind":"time"},{"name":"Level","label":"G_REVERB_LEVEL","min":0,"max":10,"step":0.1},{"name":"Decay","label":"G_REVERB_DECAY","min":0,"max":10,"step":0.1},{"name":"Tone","label":"G_REVERB_TONE","min":0,"max":10,"step":0.1}]},{"name":"HALL","ref":"Hall Reverb","params":[{"name":"Pre Delay","label":"G_REVERB_PRE_DELAY","min":0,"max":500,"step":1,"unit":"ms","kind":"time"},{"name":"Level","label":"G_REVERB_LEVEL","min":0,"max":10,"step":0.1},{"name":"Decay","label":"G_REVERB_DECAY","min":0,"max":10,"step":0.1},{"name":"Tone","label":"G_REVERB_TONE","min":0,"max":10,"step":0.1}]},{"name":"CHURCH","ref":"Church Reverb","params":[{"name":"Pre Delay","label":"G_REVERB_PRE_DELAY","min":0,"max":500,"step":1,"unit":"ms","kind":"time"},{"name":"Level","label":"G_REVERB_LEVEL","min":0,"max":10,"step":0.1},{"name":"Decay","label":"G_REVERB_DECAY","min":0,"max":10,"step":0.1},{"name":"Tone","label":"G_REVERB_TONE","min":0,"max":10,"step":0.1}]},{"name":"PLATE","ref":"Plate Reverb","params":[{"name":"Pre Delay","label":"G_REVERB_PRE_DELAY","min":0,"max":500,"step":1,"unit":"ms","kind":"time"},{"name":"Level","label":"G_REVERB_LEVEL","min":0,"max":10,"step":0.1},{"name":"Decay","label":"G_REVERB_DECAY","min":0,"max":10,"step":0.1},{"name":"Tone","label":"G_REVERB_TONE","min":0,"max":10,"step":0.1}]},{"name":"SPRING","ref":"Spring Reverb","params":[{"name":"Pre Delay","label":"G_REVERB_PRE_DELAY","min":0,"max":500,"step":1,"unit":"ms","kind":"time"},{"name":"Level","label":"G_REVERB_LEVEL","min":0,"max":10,"step":0.1},{"name":"Decay","label":"G_REVERB_DECAY","min":0,"max":10,"step":0.1},{"name":"Tone","label":"G_REVERB_TONE","min":0,"max":100,"step":1}]},{"name":"MOD","ref":"Mod Reverb","params":[{"name":"Pre Delay","label":"G_REVERB_PRE_DELAY","min":0,"max":500,"step":1,"unit":"ms","kind":"time"},{"name":"Level","label":"G_REVERB_LEVEL","min":0,"max":10,"step":0.1},{"name":"Decay","label":"G_REVERB_DECAY","min":0,"max":10,"step":0.1},{"name":"Tone","label":"G_REVERB_TONE","min":0,"max":10,"step":0.1}]},{"name":"CAVE","ref":"Cave Reverb","params":[{"name":"Pre Delay","label":"G_REVERB_PRE_DELAY","min":0,"max":500,"step":1,"unit":"ms","kind":"time"},{"name":"Level","label":"G_REVERB_LEVEL","min":0,"max":10,"step":0.1},{"name":"Decay","label":"G_REVERB_DECAY","min":0,"max":10,"step":0.1},{"name":"Tone","label":"G_REVERB_TONE","min":0,"max":10,"step":0.1}]},{"name":"REVERSE","ref":"Reverse Reverb","params":[{"name":"Pre Delay","label":"G_REVERB_PRE_DELAY","min":0,"max":500,"step":1,"unit":"ms","kind":"time"},{"name":"Level","label":"G_REVERB_LEVEL","min":0,"max":10,"step":0.1},{"name":"Decay","label":"G_REVERB_DECAY","min":0,"max":10,"step":0.1},{"name":"Tone","label":"G_REVERB_TONE","min":0,"max":10,"step":0.1}]},{"name":"SHIMMER","ref":"Shimmer Reverb","params":[{"name":"Pre Delay","label":"G_REVERB_PRE_DELAY","min":0,"max":500,"step":1,"unit":"ms","kind":"time"},{"name":"Level","label":"G_REVERB_LEVEL","min":0,"max":10,"step":0.1},{"name":"Decay","label":"G_REVERB_DECAY","min":0,"max":10,"step":0.1},{"name":"Tone","label":"G_REVERB_TONE","min":0,"max":10,"step":0.1},{"name":"Shimmer","label":"G_REVERB_SHIMMER","min":0,"max":10,"step":0.1}]}]}],"amps":["65_US_DX","65_US_TW","62_US_DLX","55_US_TD","59_US_BASS","US_SONIC","US_BLUES_CL","US_BLUES_OD","MATCHBOX_30_CL","MATCHBOX_30_OD","J800","J900","PLX_100","E650_CL","E650_DS","CAA_OD100_CH1","CAA_OD100_CH2","CAA_OD100_CH3","SPT_100_CL","SPT_100_DS","POWER_BELL_CL","POWER_BELL_DS","BLACKNIGHT_CL","BLACKNIGHT_DS","MARKIII_CL","MARKIII_DS","MARKV_CL","MARKV_DS","TRI_REC_CL","TRI_RECDS","Cali_BLD_CL","Cali_BLD_CR","Cali_BLD_DS","ROCK_VRB_CL","ROCK_VRB_DS","CITRUS_30","CITRUS_50","SLOW_100_CR","SLOW_100_DS","DR_ZEE_18_JR","DR_ZEE_RECK","JET_100H_CL","JET_100H_OD","JAZZ_120","UK30_CL","UK30_OD","HWT_103","PV_5050_CL","PV_5050_DS","REGAL_TONE_CL","REGAL_TONE_OD1","REGAL_TONE_OD2","CAROL_CL","CAROL_OD","CARDEFF","EV_5050_CL","EV_5050_DS","HT_CLUB_CL","HT_CLUB_DS","HUGEN_CL","HUGEN_OD","HUGEN_DS","KOCHE_OD","KOCHE_DS","AMPOG_B18_CL","AMPOG_B18_DS","AMPOG_SVT_4","AKUILA_750","MVRKBASS_500","G_BASE_700","KARVIN_B1500","HNK_BASS_POWER","EMPTY1","EMPTY2","EMPTY3","EMPTY4","EMPTY5","EMPTY6","EMPTY7","EMPTY8","EMPTY9","EMPTY10","EMPTY11","EMPTY12","EMPTY13","EMPTY14","EMPTY15","EMPTY16","EMPTY17","EMPTY18","EMPTY19","EMPTY20","EMPTY21"],"cabs":["US_DLX_112","US_TWIN","US_BASS_410","SONIC_112","BLUES_112","Matchbox_30_112","1960_412","EAGLE_P412","EAGLE_S412","Custom_112","Custom_212","Custom_412","SPT_112","SPT_212","SPT_412","CALI_412A","CALI_412B","CALI_412C","REC_412","CITRUS_112","CITRUS_212","CITRUS_412","SLOW_412","DR_ZEE_112","DR_ZEE_212","JAZZ_212","UK_212","HWT_412","PV_5050_412","REGAL_TONE_110","REGAL_TONE_SK_112","TWO_STONES_212","CARDEFF_112","EV_5050_212","EV_5050_412","HT_412","GAS_STATION_412","CT_FEND_S_212","CT_FEND67_212","CT_BRIT_JV_212","CT_BRIT_412","CT_BOGIE_212","CT_BOG_OS_412","CT_VOCS_212","CT_FRAM_212","CT_KOX_212","CT_MGAN_212","CT_EDD_412","CT_FRIED_412","CT_GAS_412","CT_HESS_212","CT_HESS_412","CT_HW_412","CT_HK_412","CT_OR_412","CT_PVYIN_212","CT_PVY_50_412","CT_REVO_412","CT_RIVER_412","CT_SOLD_412","CT_WIN_412","AMPOG_B118","AMPOG_SV115","AKUILA_410","TITAN_410","CALI_PH810","HNK_115","EMPTY1","EMPTY2","EMPTY3","EMPTY4","EMPTY5","EMPTY6","EMPTY7","EMPTY8","EMPTY9","EMPTY10","EMPTY11","EMPTY12","EMPTY13","EMPTY14","EMPTY15","EMPTY16","EMPTY17","EMPTY18","EMPTY19","EMPTY20","EMPTY21"],"subD":["OFF","1/4","1/4T","1/4D","1/8","1/8T","1/8D","1/16","1/16T","1/16D"]}).then(j => { FX = j; if (MOCK) return mockBoot()
+  $('bt').hidden = !navigator.bluetooth; $('bt').onclick = bleConnect
+  // The USB bridge (server.js) is optional: if this page is hosted somewhere without it, only Bluetooth is offered.
+  onMsg({ status:'disconnected' }); return
+  BLE.es = new EventSource('/events')
+  BLE.es.onmessage = e => { if (!BLE.tx) onMsg(JSON.parse(e.data)) }
+  BLE.es.onerror = () => { if (!BLE.tx && !connected) onMsg({ status:'disconnected' }) }
+})
+</script>
+</body>
+</html>

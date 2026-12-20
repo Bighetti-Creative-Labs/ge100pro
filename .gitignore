@@ -1,0 +1,12 @@
+node_modules/
+.venv/
+.claude/
+.cloudflare/
+.wrangler/
+# Mooer Studio's extracted app code: theirs, not ours to publish
+studio-asar/
+# raw Bluetooth scans and logs (nearby device names)
+measurements/ble_*
+measurements/*.log
+tools/.ble_args
+.DS_Store
